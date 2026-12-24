@@ -95,17 +95,17 @@ def _mk_question(subj, attr):
 
 def _mk_supporting_context(subj, attr, val):
     t = random.choice(CONTEXT_TEMPLATES_SUPPORTING)
-    return t.format(subj_cap=subj.capitalize(), subj=subj, attr=attr, val=val)
+    return t.format(subj_cap=subj[0].upper() + subj[1:], subj=subj, attr=attr, val=val)
 
 
 def _mk_insufficient_context(subj, attr):
     t = random.choice(CONTEXT_TEMPLATES_UNRELATED)
-    return t.format(subj_cap=subj.capitalize(), attr=attr)
+    return t.format(subj_cap=subj[0].upper() + subj[1:], attr=attr)
 
 
 def _mk_contradicting_context(subj, attr, wrong_val):
     t = random.choice(CONTEXT_TEMPLATES_CONTRADICTING)
-    return t.format(subj_cap=subj.capitalize(), attr=attr, wrong_val=wrong_val)
+    return t.format(subj_cap=subj[0].upper() + subj[1:], attr=attr, wrong_val=wrong_val)
 
 
 def from_synthetic_templates(seed: int = 0, n_per_split=None):
