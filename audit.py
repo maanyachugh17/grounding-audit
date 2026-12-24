@@ -176,7 +176,7 @@ if __name__ == "__main__":
         by_split.setdefault(ex.split, []).append(ex)
 
     with open(args.sweep_report) as f:
-        sweep_results = json.load(f)
+        sweep_results = json.load(f)["candidates"]
     winner = sweep_results[0]
     print(f"Auditing winning candidate: layers={winner['layers']}, alpha={winner['alpha']}, k={winner['k']}")
     print("NOTE: this script expects winner['_u'] (the contrast direction tensor) to be "

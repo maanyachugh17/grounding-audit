@@ -37,9 +37,9 @@ audit.py      -> THE CONTRIBUTION: random controls, hidden correctness
   you set up for the retrieval-staleness side of this project).
 - `judge.GroundingJudge` needs `sentence-transformers` installed
   (`pip install sentence-transformers`) and will download
-  `cross-encoder/nli-deberta-v3-base` on first use (confirm the label
-  ordering against that checkpoint's model card before trusting
-  `label_order` in `score()` — I could not verify this offline).
+  `cross-encoder/nli-deberta-v3-base` on first use (label order
+  [contradiction, entailment, neutral] verified against the checkpoint's
+  config `id2label`).
 - `pipeline.load_model()` is generic `transformers` — swap in your
   existing device-aware loader (`--device auto`, XPU-first) in place of
   this if you want parity with `loop_edit`'s hardware handling.
@@ -71,7 +71,7 @@ running the real sweep/audit:
 2. `python pipeline.py --model Qwen/Qwen2.5-0.5B-Instruct --device cpu`
    (or whatever small model you have locally) — confirms diagnose,
    contrast, localize, edit, and sweep all run without crashing
-3. Inspect `results/sweep_report.json` — sanity-check
+3. Inspect `results/sweep_report.json` (keys: `baseline`, `diagnose_split`, `candidates`; each candidate carries `delta_vs_baseline`) — sanity-check
    that grounded vs. hallucinated buckets in `diagnose()` aren't wildly
    imbalanced (if everything lands in one bucket, `contrast_direction`
    can't produce a meaningful `u`)

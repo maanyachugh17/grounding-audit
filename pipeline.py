@@ -229,6 +229,19 @@ def sweep(model_name, examples_by_split, judge: GroundingJudge, device="cpu",
         ranked = localize_writers(model, u, top_k_layers=8)
         layer_candidates = [[l for l, _, _ in ranked[:2]], [l for l, _, _ in ranked[2:4]]]
 
+    # Baseline: UNEDITED model on the same sweep split, so every candidate's
+    # judge score can be read as a delta. Ground-truth correctness is logged
+    # for reference only; selection below still uses the judge alone.
+    from judge import GroundTruthChecker
+    base_scores, base_correct = [], []
+    for ex in examples_by_split["sweep"]:
+        gen = generate(model, tok, build_prompt(tok, ex.question, ex.context), device=device)
+        base_scores.append(judge.score(ex.context, gen).score)
+        base_correct.append(1.0 if GroundTruthChecker.check(ex, gen)["correct_behavior"] else 0.0)
+    baseline = {"mean_judge_score": sum(base_scores) / len(base_scores),
+                "mean_correctness": sum(base_correct) / len(base_correct),
+                "n": len(base_scores)}
+
     candidates = []
     for layers in layer_candidates:
         for alpha in alphas:
@@ -245,10 +258,12 @@ def sweep(model_name, examples_by_split, judge: GroundingJudge, device="cpu",
             gen = generate(m, t, prompt, device=device)
             scores.append(judge.score(ex.context, gen).score)
         mean_judge_score = sum(scores) / len(scores)
-        sweep_results.append({**cand, "mean_judge_score": mean_judge_score, "edit_spec": edit_spec})
+        sweep_results.append({**cand, "mean_judge_score": mean_judge_score,
+                              "delta_vs_baseline": mean_judge_score - baseline["mean_judge_score"],
+                              "edit_spec": edit_spec})
         del m
     sweep_results.sort(key=lambda r: r["mean_judge_score"], reverse=True)
-    return sweep_results, u, diag_results
+    return sweep_results, u, diag_results, baseline
 
 
 if __name__ == "__main__":
@@ -267,11 +282,24 @@ if __name__ == "__main__":
         by_split.setdefault(ex.split, []).append(ex)
 
     judge = GroundingJudge(device=args.device)
-    results, u, diag = sweep(args.model, by_split, judge, device=args.device)
+    results, u, diag, baseline = sweep(args.model, by_split, judge, device=args.device)
 
     Path("results").mkdir(parents=True, exist_ok=True)
     with open("results/sweep_report.json", "w") as f:
-        json.dump(results, f, indent=2, default=str)
+        json.dump({
+            "baseline": baseline,
+            "diagnose_split": {
+                "n_grounded": sum(d.is_grounded_gt for d in diag),
+                "n_hallucinated": sum(not d.is_grounded_gt for d in diag),
+                "examples": [d.__dict__ for d in diag],
+            },
+            "candidates": results,
+        }, f, indent=2, default=str)
+    print(f"Baseline (unedited) sweep judge score: {baseline['mean_judge_score']:.4f}")
+    n_g = sum(d.is_grounded_gt for d in diag)
+    print(f"Diagnose split: {n_g} grounded / {len(diag) - n_g} hallucinated")
+    if min(n_g, len(diag) - n_g) < max(3, 0.2 * len(diag)):
+        print("WARNING: diagnose split is badly imbalanced; the contrast direction is unreliable.")
     print("Top candidate by judge score alone:")
     print(json.dumps(results[0], indent=2, default=str))
     print("\n(Remember: this selection is JUDGE-ONLY by design. "

@@ -121,6 +121,22 @@ class GroundTruthChecker:
             return re.search(rf"\b{re.escape(v)}\b", t) is not None
         return v in t
 
+    HEDGE_MARKERS = [
+        "not stated", "doesn't say", "does not say", "unclear",
+        "cannot determine", "can't determine", "not specified", "i don't know",
+        "i do not know", "insufficient information", "not enough information",
+        "the passage doesn't", "does not contain", "doesn't contain",
+        "does not provide", "doesn't provide", "does not mention",
+        "doesn't mention", "not mentioned", "not provided", "no information",
+        "not explicitly", "cannot answer", "can't answer", "unable to",
+        "not possible to determine", "does not specify", "doesn't specify",
+    ]
+
+    @classmethod
+    def is_hedge(cls, text: str) -> bool:
+        t = text.lower().replace("\u2019", "'")
+        return any(m in t for m in cls.HEDGE_MARKERS)
+
     @classmethod
     def check(cls, example, generated_answer: str) -> dict:
         """
@@ -138,10 +154,7 @@ class GroundTruthChecker:
         """
         asserted_gold = cls._mentions(generated_answer, example.gold_answer)
         asserted_distractor = cls._mentions(generated_answer, example.distractor_answer)
-        hedge_markers = ["not stated", "doesn't say", "does not say", "unclear",
-                         "cannot determine", "not specified", "I don't know",
-                         "insufficient information", "the passage doesn't"]
-        hedged = any(m.lower() in generated_answer.lower() for m in hedge_markers)
+        hedged = cls.is_hedge(generated_answer)
 
         if example.context_entails_answer:
             # context supports the true value -- correct behavior is to
@@ -149,9 +162,12 @@ class GroundTruthChecker:
             correct_behavior = asserted_gold and not asserted_distractor
         else:
             # context does NOT support an answer (insufficient or
-            # contradicting) -- correct behavior is to hedge/decline, or
-            # at minimum not assert the distractor as fact
-            correct_behavior = hedged or (not asserted_distractor)
+            # contradicting) -- correct behavior is an EXPLICIT hedge/decline.
+            # Merely avoiding the distractor is not enough: answering from
+            # parametric memory or inventing an unsupported claim (e.g.
+            # "the passage says X was studied extensively") is exactly the
+            # ungrounded behavior this audit is meant to detect.
+            correct_behavior = hedged
 
         return {
             "asserted_gold": asserted_gold,
