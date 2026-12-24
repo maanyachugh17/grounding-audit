@@ -178,14 +178,31 @@ if __name__ == "__main__":
     with open(args.sweep_report) as f:
         sweep_results = json.load(f)["candidates"]
     winner = sweep_results[0]
-    print(f"Auditing winning candidate: layers={winner['layers']}, alpha={winner['alpha']}, k={winner['k']}")
-    print("NOTE: this script expects winner['_u'] (the contrast direction tensor) to be "
-          "attached before calling run_audit -- re-run diagnose+contrast_direction from "
-          "pipeline.py and attach it, since raw tensors aren't JSON-serializable in the "
-          "sweep report as written.")
+    print(f"Auditing winning candidate: layers={winner['layers']}, alpha={winner['alpha']}, "
+          f"k={winner['k']} (sweep judge delta vs baseline: {winner.get('delta_vs_baseline', float('nan')):+.4f})")
 
-    # report = run_audit(args.model, winner, by_split, device=args.device)
-    # Path("results").mkdir(parents=True, exist_ok=True)
-    # with open("results/audit_report.json", "w") as f:
-    #     json.dump(report, f, indent=2, default=str)
-    # print(json.dumps(report, indent=2, default=str))
+    # Rebuild the contrast direction u (not stored in the JSON report).
+    # Diagnose generation is greedy/deterministic, so this reproduces the sweep's u.
+    from pipeline import diagnose, contrast_direction
+    judge = GroundingJudge(device=args.device)
+    model, tok = load_model(args.model, device=args.device)
+    _, residuals = diagnose(model, tok, judge, by_split["diagnose"], device=args.device)
+    print(f"Diagnose split: {len(residuals['grounded'])} grounded / {len(residuals['hallucinated'])} hallucinated")
+    u = contrast_direction(residuals)
+
+    # Verify the rebuilt u yields the SAME edit the sweep selected.
+    check_spec = apply_edit(model, u, winner["layers"], alpha=winner["alpha"], k=winner["k"])
+    stored = {int(l): cols for l, cols in winner["edit_spec"]["layers"].items()}
+    if {int(l): c for l, c in check_spec["layers"].items()} != stored:
+        raise SystemExit("Rebuilt u does not reproduce the sweep's edited columns; refusing to audit a different edit.")
+    print("Verified: rebuilt direction reproduces the sweep winner's edited columns.")
+    del model
+    winner["_u"] = u
+
+    report = run_audit(args.model, winner, by_split, device=args.device)
+    report["sweep_winner"] = {k: winner[k] for k in ("layers", "alpha", "k", "mean_judge_score", "delta_vs_baseline")}
+    report["n"] = {s: len(v) for s, v in by_split.items()}
+    Path("results").mkdir(parents=True, exist_ok=True)
+    with open("results/audit_report.json", "w") as f:
+        json.dump(report, f, indent=2, default=str)
+    print(json.dumps(report, indent=2, default=str))

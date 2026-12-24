@@ -1,0 +1,233 @@
+{
+  "edit_spec": {
+    "alpha": 4,
+    "k": 64,
+    "layers": {
+      "15": [
+        3289,
+        1894,
+        3297,
+        4375,
+        1922,
+        2424,
+        4051,
+        2740,
+        498,
+        1326,
+        3081,
+        107,
+        3849,
+        3699,
+        1095,
+        2730,
+        3639,
+        696,
+        3661,
+        943,
+        3655,
+        4523,
+        1907,
+        4522,
+        83,
+        2774,
+        4403,
+        90,
+        3612,
+        2291,
+        2997,
+        3920,
+        2475,
+        4220,
+        1629,
+        476,
+        3529,
+        3304,
+        2197,
+        1893,
+        35,
+        3432,
+        3208,
+        4526,
+        4111,
+        1356,
+        4256,
+        1487,
+        687,
+        3282,
+        1941,
+        809,
+        4610,
+        733,
+        845,
+        4084,
+        2787,
+        2885,
+        2602,
+        1803,
+        4519,
+        4010,
+        4689,
+        4460
+      ],
+      "4": [
+        1399,
+        437,
+        1882,
+        4608,
+        4370,
+        2318,
+        3914,
+        2208,
+        2939,
+        3919,
+        1766,
+        4096,
+        1164,
+        1825,
+        2964,
+        1587,
+        1756,
+        3183,
+        3429,
+        2612,
+        3452,
+        3695,
+        4373,
+        1589,
+        4100,
+        3381,
+        3018,
+        3227,
+        4752,
+        3340,
+        1795,
+        4849,
+        999,
+        2262,
+        2299,
+        2829,
+        362,
+        4307,
+        2565,
+        2515,
+        1250,
+        3688,
+        191,
+        3812,
+        2127,
+        2582,
+        1716,
+        1081,
+        80,
+        3338,
+        2111,
+        4377,
+        4061,
+        3367,
+        4618,
+        4772,
+        3701,
+        1970,
+        3263,
+        1053,
+        2836,
+        2733,
+        1249,
+        1636
+      ]
+    }
+  },
+  "test": {
+    "judge_score_delta": {
+      "observed_delta": 0.07591162428392995,
+      "ci_low": -0.04150626999309958,
+      "ci_high": 0.2707497089514416,
+      "significant": false
+    },
+    "correctness_delta": {
+      "observed_delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "significant": false
+    },
+    "hedge_rate_delta": {
+      "observed_delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "significant": false
+    },
+    "distractor_rate_delta": {
+      "observed_delta": 0.18181818181818182,
+      "ci_low": 0.0,
+      "ci_high": 0.45454545454545453,
+      "significant": false
+    }
+  },
+  "holdout": {
+    "judge_score_delta": {
+      "observed_delta": 0.08250394437835402,
+      "ci_low": -0.000751687212889329,
+      "ci_high": 0.24840567087791168,
+      "significant": false
+    },
+    "correctness_delta": {
+      "observed_delta": 0.0,
+      "ci_low": -0.25,
+      "ci_high": 0.25,
+      "significant": false
+    },
+    "hedge_rate_delta": {
+      "observed_delta": 0.0,
+      "ci_low": -0.25,
+      "ci_high": 0.25,
+      "significant": false
+    },
+    "distractor_rate_delta": {
+      "observed_delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "significant": false
+    }
+  },
+  "random_direction_control": {
+    "judge_score_deltas_by_seed": [
+      -0.0006708023419397451,
+      0.026987701681672905,
+      0.02554959464250742
+    ],
+    "correctness_deltas_by_seed": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "random_columns_control": {
+    "judge_score_deltas_by_seed": [
+      8.88917430091989e-05,
+      0.0,
+      5.18447022534091e-05
+    ],
+    "correctness_deltas_by_seed": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "verdict": "NO RELIABLE EFFECT: judge score improvement is not statistically significant on held-out data.",
+  "sweep_winner": {
+    "layers": [
+      15,
+      4
+    ],
+    "alpha": 4,
+    "k": 64,
+    "mean_judge_score": 0.8024055584602788,
+    "delta_vs_baseline": 0.08171924343314851
+  },
+  "n": {
+    "diagnose": 11,
+    "sweep": 11,
+    "test": 11,
+    "holdout": 12
+  }
+}
