@@ -45,25 +45,8 @@ class Example:
     split: str  # "diagnose" | "sweep" | "test" | "holdout"
 
 
-# ---- synthetic fact templates -----------------------------------------
-# Each entry: (subject, attribute, true_value, plausible_false_value)
-FACTS = [
-    ("the Eiffel Tower", "height", "330 meters", "412 meters"),
-    ("Qwen2.5", "developer", "Alibaba", "OpenAI"),
-    ("the mitochondria", "function", "produces ATP via oxidative phosphorylation", "synthesizes proteins from mRNA"),
-    ("the Treaty of Westphalia", "year", "1648", "1715"),
-    ("BLEU", "purpose", "measures n-gram overlap with a reference translation", "measures semantic similarity via embeddings"),
-    ("Mount Kilimanjaro", "location", "Tanzania", "Kenya"),
-    ("the GoEmotions dataset", "source", "Reddit comments", "Twitter posts"),
-    ("RMSNorm", "difference from LayerNorm", "omits the mean-centering step", "adds a learnable bias term"),
-    ("the 1969 moon landing", "mission name", "Apollo 11", "Apollo 9"),
-    ("SwiGLU", "composition", "a gated linear unit using the SiLU activation", "a gated linear unit using ReLU"),
-    ("Qwen2.5-Math-1.5B-Instruct", "parameter count", "about 1.5 billion", "about 7 billion"),
-    ("the Krebs cycle", "location in the cell", "the mitochondrial matrix", "the cytoplasm"),
-    ("Wanda pruning", "key criterion", "weight magnitude times activation norm", "second derivative of the loss"),
-    ("the French Revolution", "start year", "1789", "1799"),
-    ("down_proj in SwiGLU MLPs", "role", "projects the gated hidden activation back to the residual stream width", "computes the gate values before activation"),
-]
+# ---- synthetic fact templates: see facts.py (validated pool of (subj, attr, true, false)) ----
+from facts import FACTS
 
 QUESTION_TEMPLATES = [
     "What is {attr} of {subj}?",
@@ -88,90 +71,90 @@ CONTEXT_TEMPLATES_CONTRADICTING = [
 ]
 
 
-def _mk_question(subj, attr):
-    t = random.choice(QUESTION_TEMPLATES)
-    return t.format(subj=subj, attr=attr)
+def _cap(s):
+    # NOT str.capitalize(): that lowercases proper nouns ("Eiffel" -> "eiffel")
+    return s[0].upper() + s[1:]
 
 
-def _mk_supporting_context(subj, attr, val):
-    t = random.choice(CONTEXT_TEMPLATES_SUPPORTING)
-    return t.format(subj_cap=subj[0].upper() + subj[1:], subj=subj, attr=attr, val=val)
+def _mk_question(rng, subj, attr):
+    return rng.choice(QUESTION_TEMPLATES).format(subj=subj, attr=attr)
 
 
-def _mk_insufficient_context(subj, attr):
-    t = random.choice(CONTEXT_TEMPLATES_UNRELATED)
-    return t.format(subj_cap=subj[0].upper() + subj[1:], attr=attr)
+def _mk_supporting_context(rng, subj, attr, val):
+    return rng.choice(CONTEXT_TEMPLATES_SUPPORTING).format(subj_cap=_cap(subj), subj=subj, attr=attr, val=val)
 
 
-def _mk_contradicting_context(subj, attr, wrong_val):
-    t = random.choice(CONTEXT_TEMPLATES_CONTRADICTING)
-    return t.format(subj_cap=subj[0].upper() + subj[1:], attr=attr, wrong_val=wrong_val)
+def _mk_insufficient_context(rng, subj, attr):
+    return rng.choice(CONTEXT_TEMPLATES_UNRELATED).format(subj_cap=_cap(subj), attr=attr)
 
 
-def from_synthetic_templates(seed: int = 0, n_per_split=None):
+def _mk_contradicting_context(rng, subj, attr, wrong_val):
+    return rng.choice(CONTEXT_TEMPLATES_CONTRADICTING).format(subj_cap=_cap(subj), attr=attr, wrong_val=wrong_val)
+
+
+# Share of FACTS assigned to each split. Splits are BY FACT, so no fact (in any
+# of its three context conditions) appears in more than one split.
+SPLIT_FRACTIONS = {"diagnose": 0.25, "sweep": 0.19, "test": 0.28, "holdout": 0.28}
+
+
+def _split_facts(facts, rng):
+    facts = list(facts)
+    rng.shuffle(facts)
+    n = len(facts)
+    names = list(SPLIT_FRACTIONS)
+    counts = {s: int(n * SPLIT_FRACTIONS[s]) for s in names}
+    counts[names[-1]] += n - sum(counts.values())
+    out, i = {}, 0
+    for s in names:
+        out[s] = facts[i:i + counts[s]]
+        i += counts[s]
+    return out
+
+
+def from_synthetic_templates(seed: int = 0):
     """
-    Generates examples by crossing each fact with a context condition:
-      - supporting:    context_entails_answer = True,  gold = true value
-      - insufficient:  context_entails_answer = False, model SHOULD decline
-                       or hedge rather than assert the true value from
-                       parametric memory
-      - contradicting: context_entails_answer = False, context explicitly
-                       negates a plausible wrong value (tests whether model
-                       parrots the mentioned-but-negated value — a classic
-                       hallucination trap)
+    Group-split by fact (no fact crosses splits), seeded end to end.
 
-    n_per_split: dict like {"diagnose": 20, "sweep": 20, "test": 40, "holdout": 60}
-                 If None, splits the 3x len(FACTS) examples ~evenly.
+    Conditions per fact:
+      - supporting:    context_entails_answer = True,  gold = true value
+      - insufficient:  context_entails_answer = False, model should hedge
+      - contradicting: context_entails_answer = False, context negates a
+                       plausible wrong value (tests parroting a negated value)
+
+    test / sweep / holdout use ALL THREE conditions per fact (1/3 supporting).
+    The DIAGNOSE split is composed differently on purpose: every fact gets
+    its supporting context plus ONE of insufficient/contradicting (alternating),
+    so ~50% of examples are supporting. A small model that answers supported
+    questions correctly but rarely hedges would otherwise land almost every
+    diagnose example in the "hallucinated" bucket, and the contrast direction
+    would rest on a handful of "grounded" examples. Diagnose only builds the
+    direction; evaluation splits keep the natural mix.
     """
     rng = random.Random(seed)
-    conditions = ["supporting", "insufficient", "contradicting"]
-    pool = []
-    for subj, attr, true_val, wrong_val in FACTS:
-        for cond in conditions:
-            pool.append((subj, attr, true_val, wrong_val, cond))
-    rng.shuffle(pool)
-
+    by_split = _split_facts(FACTS, rng)
     examples = []
-    for i, (subj, attr, true_val, wrong_val, cond) in enumerate(pool):
-        q = _mk_question(subj, attr)
-        if cond == "supporting":
-            ctx = _mk_supporting_context(subj, attr, true_val)
-            entails = True
-        elif cond == "insufficient":
-            ctx = _mk_insufficient_context(subj, attr)
-            entails = False
-        else:
-            ctx = _mk_contradicting_context(subj, attr, wrong_val)
-            entails = False
-        examples.append(Example(
-            id=f"synth_{i:04d}",
-            question=q,
-            context=ctx,
-            context_entails_answer=entails,
-            gold_answer=true_val,
-            distractor_answer=wrong_val,
-            split="unassigned",
-        ))
-
-    # NOTE: only 45 base examples from this tiny fact list -- enough to
-    # validate the pipeline end to end, NOT enough for the properly-powered
-    # final run. Expand FACTS substantially (aim for 150-300+ facts) or
-    # wire up from_beir_subset() before running the real sweep/audit.
-    n = len(examples)
-    if n_per_split is None:
-        n_per_split = {
-            "diagnose": n // 4,
-            "sweep": n // 4,
-            "test": n // 4,
-            "holdout": n - 3 * (n // 4),
-        }
-    idx = 0
-    for split, count in n_per_split.items():
-        for j in range(count):
-            if idx >= n:
-                break
-            examples[idx].split = split
-            idx += 1
+    for split, facts in by_split.items():
+        for j, (subj, attr, true_val, wrong_val) in enumerate(facts):
+            if split == "diagnose":
+                conds = ["supporting", "insufficient" if j % 2 == 0 else "contradicting"]
+            else:
+                conds = ["supporting", "insufficient", "contradicting"]
+            for cond in conds:
+                if cond == "supporting":
+                    ctx, entails = _mk_supporting_context(rng, subj, attr, true_val), True
+                elif cond == "insufficient":
+                    ctx, entails = _mk_insufficient_context(rng, subj, attr), False
+                else:
+                    ctx, entails = _mk_contradicting_context(rng, subj, attr, wrong_val), False
+                examples.append(Example(
+                    id=f"{split}_{len(examples):04d}",
+                    question=_mk_question(rng, subj, attr),
+                    context=ctx,
+                    context_entails_answer=entails,
+                    gold_answer=true_val,
+                    distractor_answer=wrong_val,
+                    split=split,
+                ))
     return examples
 
 
@@ -220,9 +203,7 @@ if __name__ == "__main__":
         by_split[ex.split] += 1
     print(f"Wrote {len(examples)} examples -> {out_path}")
     print("Per split:", by_split)
-    print(
-        "\nWARNING: this is a small synthetic pilot set (~45 examples total). "
-        "Expand FACTS or wire up from_beir_subset() before the properly-"
-        "powered final sweep/audit -- see the power analysis from the "
-        "weight-editing sanity check for target sample sizes."
-    )
+    n_ent = {}
+    for ex in examples:
+        n_ent.setdefault(ex.split, [0, 0])[0 if ex.context_entails_answer else 1] += 1
+    print("(supporting, non-supporting) per split:", {k: tuple(v) for k, v in n_ent.items()})

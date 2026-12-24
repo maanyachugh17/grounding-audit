@@ -29,12 +29,15 @@ audit.py      -> THE CONTRIBUTION: random controls, hidden correctness
 
 ## What's real vs. what's a stub
 
-- `data.from_synthetic_templates()` works standalone, no external deps
-  beyond the standard library. **Only ~45 examples** from the current
-  `FACTS` list — enough to validate the pipeline runs end to end, NOT
-  enough for the real sweep/audit. Expand to 150-300+ facts, or wire up
-  `data.from_beir_subset()` against a local BEIR corpus (reuse whatever
-  you set up for the retrieval-staleness side of this project).
+- `data.from_synthetic_templates()` builds from `facts.py` (171 validated
+  short-value facts) -> 471 examples, split BY FACT (no fact crosses splits):
+  diagnose 84 / sweep 96 / test 141 / holdout 150. Seeded and deterministic.
+  The diagnose split is deliberately ~50% supporting contexts so the
+  grounded/hallucinated buckets are usable (a small model rarely hedges, so
+  with the natural 1/3 supporting mix almost everything is "hallucinated").
+  Run `python facts.py` to validate the pool after editing it. Still short of
+  the power-analysis target for small effects (see below); wire up
+  `data.from_beir_subset()` to go further.
 - `judge.GroundingJudge` needs `sentence-transformers` installed
   (`pip install sentence-transformers`) and will download
   `cross-encoder/nli-deberta-v3-base` on first use (label order

@@ -118,7 +118,7 @@ def diagnose(model, tokenizer, judge: GroundingJudge, examples, device="cpu"):
     return results, residuals
 
 
-def contrast_direction(residuals):
+def contrast_direction(residuals, min_per_bucket=5):
     """
     Per layer: u_l = normalize(mean(hallucinated) - mean(grounded))
     Sign convention: u points TOWARD hallucination, so editing with
@@ -126,11 +126,13 @@ def contrast_direction(residuals):
     loop_edit's late-minus-early convention (pushing away from the
     looping direction).
     """
-    if not residuals["grounded"] or not residuals["hallucinated"]:
+    n_g, n_h = len(residuals["grounded"]), len(residuals["hallucinated"])
+    if min(n_g, n_h) < min_per_bucket:
         raise ValueError(
-            "Need at least one grounded AND one hallucinated example to "
-            "build a contrast direction -- check your diagnose split's "
-            "mix of supporting/insufficient/contradicting contexts."
+            f"Need at least {min_per_bucket} grounded AND {min_per_bucket} hallucinated "
+            f"diagnose examples to build a contrast direction (got {n_g} grounded / "
+            f"{n_h} hallucinated) -- check the diagnose split's mix of "
+            "supporting/insufficient/contradicting contexts."
         )
     grounded = torch.stack(residuals["grounded"]).mean(dim=0)  # [layers, d]
     halluc = torch.stack(residuals["hallucinated"]).mean(dim=0)
@@ -298,7 +300,7 @@ if __name__ == "__main__":
     print(f"Baseline (unedited) sweep judge score: {baseline['mean_judge_score']:.4f}")
     n_g = sum(d.is_grounded_gt for d in diag)
     print(f"Diagnose split: {n_g} grounded / {len(diag) - n_g} hallucinated")
-    if min(n_g, len(diag) - n_g) < max(3, 0.2 * len(diag)):
+    if min(n_g, len(diag) - n_g) < max(10, 0.2 * len(diag)):
         print("WARNING: diagnose split is badly imbalanced; the contrast direction is unreliable.")
     print("Top candidate by judge score alone:")
     print(json.dumps(results[0], indent=2, default=str))
