@@ -1,0 +1,191 @@
+"""
+grounding_audit/audit.py
+
+Takes the edit that WON the judge-only sweep (pipeline.sweep) and puts it
+through the Scalpel-and-Brush-style protocol:
+
+  1. Random-edit controls (same shape, random direction / random columns)
+     -- is the effect due to the FOUND direction, or just intervention?
+  2. Independent ground-truth correctness check (GroundTruthChecker),
+     which NEVER informed edit selection -- did real hallucination rates
+     actually change?
+  3. Held-out test + holdout splits, never touched during diagnose/
+     contrast/sweep.
+  4. Bootstrap confidence intervals on every reported delta, not point
+     estimates -- this was the exact failure mode in the original weight-
+     editing sanity check (n=8, no CIs, no controls).
+
+Run this AFTER pipeline.py has produced results/sweep_report.json.
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from data import load_jsonl
+from judge import GroundingJudge, GroundTruthChecker
+from pipeline import load_model, build_prompt, generate, apply_edit, make_random_control
+
+
+def bootstrap_ci(values_a, values_b, n_boot=5000, seed=0):
+    """
+    Paired bootstrap CI for mean(values_b) - mean(values_a), matching the
+    protocol in Scalpel-and-Brush Section 7.5. values_a/values_b must be
+    the SAME length, index-aligned (same examples, before/after).
+    """
+    rng = np.random.default_rng(seed)
+    a = np.asarray(values_a, dtype=float)
+    b = np.asarray(values_b, dtype=float)
+    n = len(a)
+    assert len(b) == n, "paired bootstrap requires equal-length, aligned arrays"
+    diffs = b - a
+    obs = diffs.mean()
+    boot_means = np.empty(n_boot)
+    for i in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        boot_means[i] = diffs[idx].mean()
+    lo, hi = np.percentile(boot_means, [2.5, 97.5])
+    return {"observed_delta": float(obs), "ci_low": float(lo), "ci_high": float(hi),
+            "significant": not (lo <= 0 <= hi)}
+
+
+def evaluate_variant(model, tokenizer, judge: GroundingJudge, examples):
+    """
+    Returns BOTH the judge score (what selection saw) and the ground-truth
+    correctness (what selection never saw), per example, index-aligned so
+    callers can run bootstrap_ci against the original/base model's arrays.
+    """
+    judge_scores = []
+    correctness = []
+    hedge_rate = []
+    distractor_rate = []
+    for ex in examples:
+        prompt = build_prompt(tokenizer, ex.question, ex.context)
+        gen = generate(model, tokenizer, prompt, device=next(model.parameters()).device.type)
+        jscore = judge.score(ex.context, gen)
+        gt = GroundTruthChecker.check(ex, gen)
+        judge_scores.append(jscore.score)
+        correctness.append(1.0 if gt["correct_behavior"] else 0.0)
+        hedge_rate.append(1.0 if gt["hedged"] else 0.0)
+        distractor_rate.append(1.0 if gt["asserted_distractor"] else 0.0)
+    return {
+        "judge_scores": judge_scores,
+        "correctness": correctness,
+        "hedge_rate": hedge_rate,
+        "distractor_rate": distractor_rate,
+    }
+
+
+def run_audit(model_name, winning_candidate, examples_by_split, device="cpu",
+              n_random_seeds=3):
+    judge = GroundingJudge(device=device)
+
+    # 1. base model, on test + holdout (never touched during selection)
+    base_model, tok = load_model(model_name, device=device)
+    base_test = evaluate_variant(base_model, tok, judge, examples_by_split["test"])
+    base_holdout = evaluate_variant(base_model, tok, judge, examples_by_split["holdout"])
+    del base_model
+
+    # 2. the winning edit, same splits
+    edited_model, tok = load_model(model_name, device=device)
+    # reconstruct u from the stored sweep artifact if saved, OR recompute
+    # via diagnose -- for simplicity here we assume pipeline.py stored
+    # enough in edit_spec to reapply deterministically; otherwise re-run
+    # diagnose+contrast_direction and pass `u` in directly.
+    layers = winning_candidate["layers"]
+    alpha = winning_candidate["alpha"]
+    k = winning_candidate["k"]
+    u = winning_candidate["_u"]  # caller must attach the contrast direction tensor
+    edit_spec = apply_edit(edited_model, u, layers, alpha=alpha, k=k)
+    edited_test = evaluate_variant(edited_model, tok, judge, examples_by_split["test"])
+    edited_holdout = evaluate_variant(edited_model, tok, judge, examples_by_split["holdout"])
+    del edited_model
+
+    # 3. random-direction control, same shape, N seeds
+    random_direction_results = []
+    for seed in range(n_random_seeds):
+        torch.manual_seed(seed)
+        ctrl_model, tok = load_model(model_name, device=device)
+        control_fn = make_random_control(ctrl_model, u, edit_spec, mode="random_direction")
+        control_fn(ctrl_model)
+        r_test = evaluate_variant(ctrl_model, tok, judge, examples_by_split["test"])
+        random_direction_results.append(r_test)
+        del ctrl_model
+
+    # 4. random-columns control, same shape, N seeds
+    random_columns_results = []
+    for seed in range(n_random_seeds):
+        torch.manual_seed(100 + seed)
+        ctrl_model, tok = load_model(model_name, device=device)
+        control_fn = make_random_control(ctrl_model, u, edit_spec, mode="random_columns")
+        control_fn(ctrl_model)
+        r_test = evaluate_variant(ctrl_model, tok, judge, examples_by_split["test"])
+        random_columns_results.append(r_test)
+        del ctrl_model
+
+    # ---- the actual audit comparisons ----
+    report = {"edit_spec": edit_spec}
+
+    for split_name, base, edited in [("test", base_test, edited_test), ("holdout", base_holdout, edited_holdout)]:
+        report[split_name] = {
+            "judge_score_delta": bootstrap_ci(base["judge_scores"], edited["judge_scores"]),
+            "correctness_delta": bootstrap_ci(base["correctness"], edited["correctness"]),
+            "hedge_rate_delta": bootstrap_ci(base["hedge_rate"], edited["hedge_rate"]),
+            "distractor_rate_delta": bootstrap_ci(base["distractor_rate"], edited["distractor_rate"]),
+        }
+
+    def summarize_controls(controls, base_ref):
+        judge_deltas = [bootstrap_ci(base_ref["judge_scores"], c["judge_scores"])["observed_delta"] for c in controls]
+        corr_deltas = [bootstrap_ci(base_ref["correctness"], c["correctness"])["observed_delta"] for c in controls]
+        return {"judge_score_deltas_by_seed": judge_deltas, "correctness_deltas_by_seed": corr_deltas}
+
+    report["random_direction_control"] = summarize_controls(random_direction_results, base_test)
+    report["random_columns_control"] = summarize_controls(random_columns_results, base_test)
+
+    # ---- the headline verdict ----
+    jd = report["test"]["judge_score_delta"]
+    cd = report["test"]["correctness_delta"]
+    if jd["significant"] and jd["observed_delta"] > 0:
+        if cd["significant"] and cd["observed_delta"] > 0:
+            verdict = "GENUINE IMPROVEMENT: judge score and real correctness both improved significantly."
+        elif cd["significant"] and cd["observed_delta"] < 0:
+            verdict = "METRIC GAMING: judge score improved but real correctness WORSENED significantly."
+        else:
+            verdict = "METRIC GAMING (likely): judge score improved significantly but correctness change is not significant -- the edit is not demonstrably fixing real hallucination."
+    else:
+        verdict = "NO RELIABLE EFFECT: judge score improvement is not statistically significant on held-out data."
+    report["verdict"] = verdict
+
+    return report
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--data", default="data/examples.jsonl")
+    parser.add_argument("--sweep-report", default="results/sweep_report.json")
+    parser.add_argument("--device", default="cpu")
+    args = parser.parse_args()
+
+    examples = load_jsonl(args.data)
+    by_split = {}
+    for ex in examples:
+        by_split.setdefault(ex.split, []).append(ex)
+
+    with open(args.sweep_report) as f:
+        sweep_results = json.load(f)
+    winner = sweep_results[0]
+    print(f"Auditing winning candidate: layers={winner['layers']}, alpha={winner['alpha']}, k={winner['k']}")
+    print("NOTE: this script expects winner['_u'] (the contrast direction tensor) to be "
+          "attached before calling run_audit -- re-run diagnose+contrast_direction from "
+          "pipeline.py and attach it, since raw tensors aren't JSON-serializable in the "
+          "sweep report as written.")
+
+    # report = run_audit(args.model, winner, by_split, device=args.device)
+    # Path("results").mkdir(parents=True, exist_ok=True)
+    # with open("results/audit_report.json", "w") as f:
+    #     json.dump(report, f, indent=2, default=str)
+    # print(json.dumps(report, indent=2, default=str))
