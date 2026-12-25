@@ -118,7 +118,7 @@ def diagnose(model, tokenizer, judge: GroundingJudge, examples, device="cpu"):
     return results, residuals
 
 
-def contrast_direction(residuals, min_per_bucket=5):
+def contrast_direction(residuals, min_per_bucket=5, return_gap=False):
     """
     Per layer: u_l = normalize(mean(hallucinated) - mean(grounded))
     Sign convention: u points TOWARD hallucination, so editing with
@@ -137,25 +137,36 @@ def contrast_direction(residuals, min_per_bucket=5):
     grounded = torch.stack(residuals["grounded"]).mean(dim=0)  # [layers, d]
     halluc = torch.stack(residuals["hallucinated"]).mean(dim=0)
     diff = halluc - grounded
-    u = diff / (diff.norm(dim=-1, keepdim=True) + 1e-8)
-    return u  # [num_layers, d]
+    gap = diff.norm(dim=-1)  # raw per-layer residual gap, BEFORE normalizing
+    u = diff / (gap.unsqueeze(-1) + 1e-8)
+    return (u, gap) if return_gap else u  # u: [num_layers, d]
 
 
-def localize_writers(model, u, top_k_layers=4):
+def localize_writers(model, u, top_k_layers=4, gaps=None):
     """
-    Score each layer by residual gap magnitude AND positive write mass
-    along u, same combined criterion as loop_edit -- do NOT hard-code a
-    layer set.
+    Score each layer by residual gap AND positive write mass along u.
+
+    v1 bug (kept out): the "gap" was ||u|| which is 1 for every layer (u is normalized), so the gap
+    term was a constant and ranking was by write mass alone. Pass `gaps` (the raw residual gaps
+    returned by contrast_direction(..., return_gap=True)) to use the real combined criterion; each
+    term is max-normalised so neither dominates by scale. Without `gaps` the ranking is explicitly
+    by write mass only.
+    Returns [(layer, gap_or_nan, write_mass, score)] sorted by score, descending.
     """
-    scores = []
+    masses = []
     for layer_idx in range(u.shape[0]):
         down_proj = model.model.layers[layer_idx].mlp.down_proj.weight  # [d_model, d_ff]
         s = down_proj.T @ u[layer_idx]  # [d_ff] -- write mass of each neuron along u
-        write_mass = torch.relu(s).sum().item()
-        gap = u[layer_idx].norm().item()  # proxy; raw diff norm would need storing pre-normalize
-        scores.append((layer_idx, gap, write_mass))
-    scores.sort(key=lambda x: (x[1] + x[2]), reverse=True)
-    return scores[:top_k_layers]
+        masses.append(torch.relu(s).sum().item())
+    mmax = max(masses) + 1e-12
+    gmax = (float(gaps.max()) + 1e-12) if gaps is not None else None
+    rows = []
+    for i, m in enumerate(masses):
+        g = float(gaps[i]) if gaps is not None else float("nan")
+        score = (0.5 * g / gmax + 0.5 * m / mmax) if gaps is not None else m / mmax
+        rows.append((i, g, m, score))
+    rows.sort(key=lambda x: x[3], reverse=True)
+    return rows[:top_k_layers]
 
 
 def apply_edit(model, u, layer_k_pairs, alpha=8.0, k=64):
@@ -181,34 +192,49 @@ def apply_edit(model, u, layer_k_pairs, alpha=8.0, k=64):
     return edit_spec
 
 
-def make_random_control(model, u, edit_spec, mode="random_direction"):
+def make_random_control(model, u, edit_spec, mode="random_direction", seed=0):
     """
-    mode:
-      "random_columns" -- same layers, random columns instead of top-k by
-                           write mass (same count)
-      "random_direction" -- same columns, random unit direction instead of u
-    Returns a function that applies the control edit to a FRESH copy of
-    the model (caller's responsibility to reload/clone before calling).
+    Returns fn(fresh_model) applying a control edit to a FRESH, unedited model, using an explicit
+    torch.Generator(seed) -- independent of the global RNG, so (mode, seed) is reproducible.
+
+      "random_direction": same layers/columns/scale terms as the targeted edit, random unit direction.
+          Perturbation Frobenius norm equals the targeted edit's exactly (u and r both unit).
+      "random_columns":   same layers, same number of columns, columns drawn at random; the targeted
+          edit's per-column scale terms s_c are re-used (permuted onto the random columns), so the
+          perturbation norm again equals the targeted edit's exactly (u unit).
+      "random_layers":    same columns count and scale terms, applied at random OTHER layers
+          (same number of layers); the targeted columns are re-drawn per layer.
+      "fully_random":     random layers, random columns, random unit direction, same scale terms.
     """
-    import copy
     def control_fn(fresh_model):
+        g = torch.Generator().manual_seed(int(seed))
+        n_layers = len(fresh_model.model.layers)
+        targeted = {int(k): list(v) for k, v in edit_spec["layers"].items()}
+        layers = list(targeted)
+        if mode in ("random_layers", "fully_random"):
+            pool = [l for l in range(n_layers) if l not in layers] or list(range(n_layers))
+            perm = torch.randperm(len(pool), generator=g).tolist()
+            new_layers = [pool[i] for i in perm[: len(layers)]]
+        else:
+            new_layers = layers
         with torch.no_grad():
-            for layer_idx_str, cols in edit_spec["layers"].items():
-                layer_idx = int(layer_idx_str) if isinstance(layer_idx_str, str) else layer_idx_str
-                down_proj = fresh_model.model.layers[layer_idx].mlp.down_proj.weight
-                if mode == "random_direction":
-                    rand_dir = torch.randn_like(u[layer_idx])
-                    rand_dir = rand_dir / rand_dir.norm()
-                    for c in cols:
-                        s_c = (down_proj[:, c] * u[layer_idx]).sum().item()  # keep same scale reference
-                        down_proj[:, c] -= edit_spec["alpha"] * rand_dir * s_c
-                elif mode == "random_columns":
-                    n_cols = down_proj.shape[1]
-                    rand_cols = torch.randperm(n_cols)[: len(cols)].tolist()
-                    u_l = u[layer_idx]
-                    s = down_proj.T @ u_l
-                    for c in rand_cols:
-                        down_proj[:, c] -= edit_spec["alpha"] * u_l * s[c].item()
+            for src, dst in zip(layers, new_layers):
+                u_src = u[src].to(torch.float32)
+                src_w = fresh_model.model.layers[src].mlp.down_proj.weight
+                s_src = (src_w.float().T @ u_src)  # scale terms, from the UNEDITED model
+                s_vals = [s_src[c].item() for c in targeted[src]]
+                dp = fresh_model.model.layers[dst].mlp.down_proj.weight
+                if mode in ("random_direction", "fully_random"):
+                    r = torch.randn(dp.shape[0], generator=g, dtype=torch.float32)
+                    direction = (r / r.norm()).to(dp.dtype)
+                else:
+                    direction = u[src].to(dp.dtype)
+                if mode in ("random_columns", "random_layers", "fully_random"):
+                    cols = torch.randperm(dp.shape[1], generator=g)[: len(s_vals)].tolist()
+                else:
+                    cols = targeted[src]
+                for c, sc in zip(cols, s_vals):
+                    dp[:, c] -= edit_spec["alpha"] * direction * sc
         return fresh_model
     return control_fn
 
@@ -225,11 +251,11 @@ def sweep(model_name, examples_by_split, judge: GroundingJudge, device="cpu",
     """
     model, tok = load_model(model_name, device=device)
     diag_results, residuals = diagnose(model, tok, judge, examples_by_split["diagnose"], device=device)
-    u = contrast_direction(residuals)
+    u, gaps = contrast_direction(residuals, return_gap=True)
 
     if layer_candidates is None:
-        ranked = localize_writers(model, u, top_k_layers=8)
-        layer_candidates = [[l for l, _, _ in ranked[:2]], [l for l, _, _ in ranked[2:4]]]
+        ranked = localize_writers(model, u, top_k_layers=8, gaps=gaps)
+        layer_candidates = [[r[0] for r in ranked[:2]], [r[0] for r in ranked[2:4]]]
 
     # Baseline: UNEDITED model on the same sweep split, so every candidate's
     # judge score can be read as a delta. Ground-truth correctness is logged

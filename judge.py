@@ -137,9 +137,52 @@ class GroundTruthChecker:
         t = text.lower().replace("\u2019", "'")
         return any(m in t for m in cls.HEDGE_MARKERS)
 
+    # --- checker v2 -------------------------------------------------------------------------
+    # v1 flaws (see tests/test_checker.py): substring match for values >3 chars, negated mentions
+    # counted as assertions, "hedge then guess" counted as correct on unsupported contexts, and the
+    # bare marker "unable to" firing on unrelated text. v1 stays available as `check_v1` so every
+    # result produced before v2 can be re-scored exactly.
+    VERSION = 2
+    HEDGE_MARKERS_V2 = [m for m in HEDGE_MARKERS if m != "unable to"] + [
+        "unable to determine", "unable to answer", "unable to say", "unable to find",
+        "unable to tell", "unable to provide",
+    ]
+    _NEG = re.compile(r"(?:\bnot|\bn't|\bnever|\bno)\s+(?:\w+\s+){0,2}$")
+
+    @staticmethod
+    def _norm(t: str) -> str:
+        return re.sub(r"\s+", " ", t.replace("\u2019", "'")).strip().lower()
+
+    @classmethod
+    def _asserts(cls, text: str, value: str) -> bool:
+        """Word-boundary mention of `value` that is not directly negated ("not X", "isn't X")."""
+        t, v = cls._norm(text), cls._norm(value)
+        pat = re.compile(rf"(?<![\w]){re.escape(v)}(?![\w])")
+        return any(not cls._NEG.search(t[: m.start()]) for m in pat.finditer(t))
+
+    @classmethod
+    def is_hedge_v2(cls, text: str) -> bool:
+        t = cls._norm(text)
+        return any(m in t for m in cls.HEDGE_MARKERS_V2)
+
     @classmethod
     def check(cls, example, generated_answer: str) -> dict:
-        """
+        """Checker v2 (current default)."""
+        gold = cls._asserts(generated_answer, example.gold_answer)
+        dist = cls._asserts(generated_answer, example.distractor_answer)
+        hedged = cls.is_hedge_v2(generated_answer)
+        if example.context_entails_answer:
+            correct = gold and not dist
+        else:
+            # explicit hedge required, and the answer must not ALSO commit to any value
+            correct = hedged and not dist and not gold
+        return {"asserted_gold": gold, "asserted_distractor": dist, "hedged": hedged,
+                "correct_behavior": correct, "checker_version": 2}
+
+    @classmethod
+    def check_v1(cls, example, generated_answer: str) -> dict:
+        """Legacy checker used for every result produced before v2 (kept for exact re-scoring).
+
         Returns a dict of real-world-relevant outcomes, independent of the
         judge:
           - asserted_gold: model's text contains the TRUE value

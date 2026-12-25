@@ -43,6 +43,7 @@ class Example:
     gold_answer: str
     distractor_answer: str
     split: str  # "diagnose" | "sweep" | "test" | "holdout"
+    fact_id: str = ""  # index of the underlying fact in facts.FACTS; the unit for splitting and clustering
 
 
 # ---- synthetic fact templates: see facts.py (validated pool of (subj, attr, true, false)) ----
@@ -134,7 +135,9 @@ def from_synthetic_templates(seed: int = 0):
     by_split = _split_facts(FACTS, rng)
     examples = []
     for split, facts in by_split.items():
-        for j, (subj, attr, true_val, wrong_val) in enumerate(facts):
+        for j, fact in enumerate(facts):
+            subj, attr, true_val, wrong_val = fact
+            fid = f"f{FACTS.index(fact):03d}"
             if split == "diagnose":
                 conds = ["supporting", "insufficient" if j % 2 == 0 else "contradicting"]
             else:
@@ -154,6 +157,7 @@ def from_synthetic_templates(seed: int = 0):
                     gold_answer=true_val,
                     distractor_answer=wrong_val,
                     split=split,
+                    fact_id=fid,
                 ))
     return examples
 
