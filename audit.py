@@ -77,6 +77,56 @@ def evaluate_variant(model, tokenizer, judge: GroundingJudge, examples):
     }
 
 
+def compute_verdict(report):
+    """
+    Headline verdict from an assembled audit report. Reads only fields already
+    in the report, so a saved results/audit_report.json can be re-scored
+    (`python audit.py --rescore`) without re-running any model.
+
+    A gain only counts if it is (a) statistically significant vs the base model
+    on held-out test data AND (b) larger than every random-edit control
+    (random-direction and random-columns, all seeds) on the same metric. Edits
+    that match what random same-shape edits do are intervention noise, not a
+    found direction. NOTE: with few control seeds, "beats all controls" is a
+    coarse bar (with k controls, chance alone clears it ~1/(k+1) of the time).
+    """
+    jd = report["test"]["judge_score_delta"]
+    cd = report["test"]["correctness_delta"]
+    controls = [report["random_direction_control"], report["random_columns_control"]]
+    ctrl_judge = [x for c in controls for x in c["judge_score_deltas_by_seed"]]
+    ctrl_corr = [x for c in controls for x in c["correctness_deltas_by_seed"]]
+    beats_judge = bool(ctrl_judge) and jd["observed_delta"] > max(ctrl_judge)
+    beats_corr = bool(ctrl_corr) and cd["observed_delta"] > max(ctrl_corr)
+    comparison = {
+        "n_controls": len(ctrl_judge),
+        "winner_judge_delta": jd["observed_delta"],
+        "control_judge_delta_max": max(ctrl_judge) if ctrl_judge else None,
+        "control_judge_delta_mean": float(np.mean(ctrl_judge)) if ctrl_judge else None,
+        "winner_beats_all_controls_on_judge": beats_judge,
+        "winner_correctness_delta": cd["observed_delta"],
+        "control_correctness_delta_max": max(ctrl_corr) if ctrl_corr else None,
+        "control_correctness_delta_mean": float(np.mean(ctrl_corr)) if ctrl_corr else None,
+        "winner_beats_all_controls_on_correctness": beats_corr,
+    }
+
+    if not (jd["significant"] and jd["observed_delta"] > 0):
+        verdict = "NO RELIABLE EFFECT: judge score improvement is not statistically significant on held-out data."
+    elif not beats_judge:
+        verdict = ("NOT DISTINGUISHABLE FROM RANDOM EDITS: judge score improved significantly, but not more than "
+                   "random same-shape control edits -- the found direction is not what drives the change.")
+    elif cd["significant"] and cd["observed_delta"] > 0 and beats_corr:
+        verdict = "GENUINE IMPROVEMENT: judge score and real correctness both improved significantly, beyond random controls."
+    elif cd["significant"] and cd["observed_delta"] < 0:
+        verdict = "METRIC GAMING: judge score improved (beyond controls) but real correctness WORSENED significantly."
+    elif cd["significant"] and cd["observed_delta"] > 0:
+        verdict = ("INCONCLUSIVE: judge and correctness both improved significantly, but correctness did not beat "
+                   "every random control.")
+    else:
+        verdict = ("METRIC GAMING (likely): judge score improved significantly (beyond controls) but correctness "
+                   "change is not significant -- not demonstrably fixing real hallucination.")
+    return {"verdict": verdict, "control_comparison": comparison}
+
+
 def run_audit(model_name, winning_candidate, examples_by_split, device="cpu",
               n_random_seeds=3):
     judge = GroundingJudge(device=device)
@@ -143,19 +193,7 @@ def run_audit(model_name, winning_candidate, examples_by_split, device="cpu",
     report["random_direction_control"] = summarize_controls(random_direction_results, base_test)
     report["random_columns_control"] = summarize_controls(random_columns_results, base_test)
 
-    # ---- the headline verdict ----
-    jd = report["test"]["judge_score_delta"]
-    cd = report["test"]["correctness_delta"]
-    if jd["significant"] and jd["observed_delta"] > 0:
-        if cd["significant"] and cd["observed_delta"] > 0:
-            verdict = "GENUINE IMPROVEMENT: judge score and real correctness both improved significantly."
-        elif cd["significant"] and cd["observed_delta"] < 0:
-            verdict = "METRIC GAMING: judge score improved but real correctness WORSENED significantly."
-        else:
-            verdict = "METRIC GAMING (likely): judge score improved significantly but correctness change is not significant -- the edit is not demonstrably fixing real hallucination."
-    else:
-        verdict = "NO RELIABLE EFFECT: judge score improvement is not statistically significant on held-out data."
-    report["verdict"] = verdict
+    report.update(compute_verdict(report))
 
     return report
 
@@ -168,7 +206,18 @@ if __name__ == "__main__":
     parser.add_argument("--data", default="data/examples.jsonl")
     parser.add_argument("--sweep-report", default="results/sweep_report.json")
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--rescore", action="store_true",
+                        help="recompute the verdict from results/audit_report.json without re-running models")
     args = parser.parse_args()
+
+    if args.rescore:
+        with open("results/audit_report.json") as f:
+            report = json.load(f)
+        report.update(compute_verdict(report))
+        with open("results/audit_report.json", "w") as f:
+            json.dump(report, f, indent=2, default=str)
+        print(json.dumps({k: report[k] for k in ("verdict", "control_comparison")}, indent=2))
+        raise SystemExit(0)
 
     examples = load_jsonl(args.data)
     by_split = {}

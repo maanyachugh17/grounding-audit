@@ -229,5 +229,16 @@
     "sweep": 96,
     "test": 141,
     "holdout": 150
+  },
+  "control_comparison": {
+    "n_controls": 6,
+    "winner_judge_delta": 0.023512320864731172,
+    "control_judge_delta_max": 0.04651822334166829,
+    "control_judge_delta_mean": 0.0068220024360227905,
+    "winner_beats_all_controls_on_judge": false,
+    "winner_correctness_delta": 0.0,
+    "control_correctness_delta_max": 0.0425531914893617,
+    "control_correctness_delta_mean": 0.011820330969267137,
+    "winner_beats_all_controls_on_correctness": false
   }
 }
