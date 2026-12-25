@@ -43,6 +43,7 @@ class Example:
     gold_answer: str
     distractor_answer: str
     split: str  # "diagnose" | "sweep" | "test" | "holdout"
+    condition: str = ""  # "supporting" | "insufficient" | "contradicting" (explicit; never infer from text)
     fact_id: str = ""  # index of the underlying fact in facts.FACTS; the unit for splitting and clustering
 
 
@@ -158,6 +159,7 @@ def from_synthetic_templates(seed: int = 0):
                     distractor_answer=wrong_val,
                     split=split,
                     fact_id=fid,
+                    condition=cond,
                 ))
     return examples
 

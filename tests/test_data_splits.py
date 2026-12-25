@@ -56,3 +56,23 @@ def test_distractor_not_in_supporting_context_and_gold_in_it():
         if e.context_entails_answer:
             assert e.gold_answer.lower() in e.context.lower()
             assert e.distractor_answer.lower() not in e.context.lower()
+
+
+def test_condition_matches_flags_and_templates():
+    from data import CONTEXT_TEMPLATES_CONTRADICTING as C, CONTEXT_TEMPLATES_UNRELATED as U
+    for e in from_synthetic_templates(seed=0):
+        assert e.condition in ("supporting", "insufficient", "contradicting")
+        assert e.context_entails_answer == (e.condition == "supporting")
+        if e.condition == "contradicting":
+            assert e.distractor_answer in e.context and "NOT" in e.context
+        if e.condition == "insufficient":
+            assert e.distractor_answer not in e.context and e.gold_answer not in e.context
+
+
+def test_every_fact_has_all_conditions_outside_diagnose():
+    from collections import defaultdict
+    c = defaultdict(set)
+    for e in from_synthetic_templates(seed=0):
+        if e.split != "diagnose":
+            c[e.fact_id].add(e.condition)
+    assert all(v == {"supporting", "insufficient", "contradicting"} for v in c.values())
