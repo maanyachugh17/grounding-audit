@@ -43,6 +43,8 @@ class Example:
     gold_answer: str
     distractor_answer: str
     split: str  # "diagnose" | "sweep" | "test" | "holdout"
+    fact_id: str = ""    # "subject|attribute": the unit splits are made over
+    condition: str = ""  # "supporting" | "insufficient" | "contradicting"
 
 
 # ---- synthetic fact templates: see facts.py (validated pool of (subj, attr, true, false)) ----
@@ -154,6 +156,8 @@ def from_synthetic_templates(seed: int = 0):
                     gold_answer=true_val,
                     distractor_answer=wrong_val,
                     split=split,
+                    fact_id=f"{subj}|{attr}",
+                    condition=cond,
                 ))
     return examples
 

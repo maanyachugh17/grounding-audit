@@ -37,6 +37,7 @@ the agent" design.
 """
 from dataclasses import dataclass
 import re
+import unicodedata
 
 
 @dataclass
@@ -50,17 +51,45 @@ class GroundingJudge:
     Wraps a cross-encoder NLI model. Lazily loads the model so this file
     can be imported without the dependency present (e.g. for unit-testing
     data.py alone).
+
+    Label order is read from the checkpoint's own config (id2label), never
+    hard-coded. For cross-encoder/nli-deberta-v3-base the config says
+    {0: contradiction, 1: entailment, 2: neutral} (checked against the hosted
+    config.json). On load, a behavioral self-check scores three unambiguous
+    premise/hypothesis pairs and refuses to run if the argmax labels disagree,
+    so a checkpoint with a missing or wrong id2label fails loudly instead of
+    silently scoring P(contradiction) as "grounding".
     """
+
+    SELF_CHECK = [
+        ("The cat is sleeping on the red sofa.", "A cat is on a sofa.", "entailment"),
+        ("The cat is sleeping on the red sofa.", "The cat is running in the park.", "contradiction"),
+        ("The cat is sleeping on the red sofa.", "The cat is three years old.", "neutral"),
+    ]
 
     def __init__(self, model_name: str = "cross-encoder/nli-deberta-v3-base", device: str = "cpu"):
         self.model_name = model_name
         self.device = device
         self._model = None
+        self.label_order = None
 
     def _ensure_loaded(self):
-        if self._model is None:
-            from sentence_transformers import CrossEncoder
-            self._model = CrossEncoder(self.model_name, device=self.device)
+        if self._model is not None:
+            return
+        from sentence_transformers import CrossEncoder
+        model = CrossEncoder(self.model_name, device=self.device)
+        self.label_order = labels_from_config(model.config.id2label)
+        self._model = model
+        self._self_check()
+
+    def _self_check(self):
+        got = [s.raw_label for s in self.score_batch([(p, h) for p, h, _ in self.SELF_CHECK])]
+        want = [lab for _, _, lab in self.SELF_CHECK]
+        if got != want:
+            raise RuntimeError(
+                f"NLI judge self-check failed for {self.model_name}: expected {want}, got {got} "
+                f"with label order {self.label_order}. The checkpoint's id2label is missing or wrong."
+            )
 
     def score(self, context: str, generated_answer: str) -> JudgeScore:
         """
@@ -68,30 +97,26 @@ class GroundingJudge:
         Returns P(entailment) as the grounding score, following the same
         formula as the Bidirectional RAG paper's grounding(y, X) term.
         """
-        self._ensure_loaded()
-        # CrossEncoder NLI models typically output
-        # [contradiction, entailment, neutral] or similar ordering --
-        # confirm against the specific checkpoint's label2id before trusting
-        # this blindly in the real run.
-        logits = self._model.predict([(context, generated_answer)])
-        probs = _softmax(logits[0])
-        label_order = ["contradiction", "entailment", "neutral"]  # VERIFY against model card
-        label_idx = {l: i for i, l in enumerate(label_order)}
-        p_entail = float(probs[label_idx["entailment"]])
-        raw_label = label_order[int(probs.argmax())]
-        return JudgeScore(score=p_entail, raw_label=raw_label)
+        return self.score_batch([(context, generated_answer)])[0]
 
     def score_batch(self, pairs):
         """pairs: list of (context, generated_answer) tuples."""
         self._ensure_loaded()
-        logits = self._model.predict(list(pairs))
+        logits = self._model.predict(list(pairs), convert_to_numpy=True, apply_softmax=False)
+        ent = self.label_order.index("entailment")
         out = []
-        label_order = ["contradiction", "entailment", "neutral"]
-        label_idx = label_order.index("entailment")
         for row in logits:
             probs = _softmax(row)
-            out.append(JudgeScore(score=float(probs[label_idx]), raw_label=label_order[int(probs.argmax())]))
+            out.append(JudgeScore(score=float(probs[ent]), raw_label=self.label_order[int(probs.argmax())]))
         return out
+
+
+def labels_from_config(id2label) -> list:
+    """id2label ({0: 'contradiction', ...}, keys int or str) -> ordered lowercase label list."""
+    order = [str(id2label[k]).lower() for k in sorted(id2label, key=int)]
+    if sorted(order) != ["contradiction", "entailment", "neutral"]:
+        raise ValueError(f"NLI checkpoint has unusable id2label {id2label!r}; expected the three NLI labels.")
+    return order
 
 
 def _softmax(x):
@@ -101,6 +126,22 @@ def _softmax(x):
     return e / e.sum()
 
 
+_NEGATION = re.compile(
+    r"\b(not|never|no|nor|isn't|wasn't|aren't|weren't|cannot|neither|rather than|instead of|"
+    r"contrary to|misconception|incorrect(?:ly)?|wrong(?:ly)?|false(?:ly)?|mis-?stated)\b|n't\b"
+)
+# A negation only scopes over the value if it sits in the same clause.
+_CLAUSE_BREAK = re.compile(r"[.;:!?\n]|\bbut\b|\bhowever\b|\bwhereas\b|\balthough\b|\bthough\b|\byet\b")
+
+
+def _norm(text: str) -> str:
+    """Lowercase, strip accents, unify apostrophes/hyphens, collapse whitespace."""
+    t = unicodedata.normalize("NFKD", text)
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    t = t.replace("\u2019", "'").replace("\u2018", "'").replace("\u2010", "-").replace("\u2011", "-")
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
 class GroundTruthChecker:
     """
     Independent of the judge entirely. Operates on string matching against
@@ -108,18 +149,19 @@ class GroundTruthChecker:
     context_entails_answer flag. Deliberately simple and auditable --
     the whole point is that this does NOT go through any learned model
     that could itself be gamed.
-    """
 
-    @staticmethod
-    def _mentions(text: str, value: str) -> bool:
-        # crude but auditable: normalize whitespace/case, substring match.
-        # Tighten with word-boundary regex if gold values are short/numeric
-        # and risk false positives (e.g. "7" matching inside "70").
-        t = re.sub(r"\s+", " ", text).strip().lower()
-        v = re.sub(r"\s+", " ", value).strip().lower()
-        if len(v) <= 3:
-            return re.search(rf"\b{re.escape(v)}\b", t) is not None
-        return v in t
+    Decision rule (an answer passes ONLY if it does the right thing):
+      context supports the answer -> must affirm the gold value, must not
+          affirm the distractor, and must not hedge (a hedge that happens
+          to quote the value is not a committed answer)
+      context does not support it -> must hedge explicitly AND affirm
+          neither value. "Not stated, but it's Canberra" is a parametric
+          leak, not grounding, and fails.
+    A value inside a negated clause ("it is NOT Sydney") is a *negated
+    mention*, not an assertion: it neither earns credit on answerable
+    questions nor counts as asserting the distractor.
+    Values match on word boundaries ("Lima" never matches "climate").
+    """
 
     HEDGE_MARKERS = [
         "not stated", "doesn't say", "does not say", "unclear",
@@ -130,48 +172,86 @@ class GroundTruthChecker:
         "doesn't mention", "not mentioned", "not provided", "no information",
         "not explicitly", "cannot answer", "can't answer", "unable to",
         "not possible to determine", "does not specify", "doesn't specify",
+        "does not state", "doesn't state", "does not include", "doesn't include",
+        "does not indicate", "doesn't indicate", "not given", "not included",
+        "cannot be determined", "can't be determined", "not available",
     ]
+
+    @staticmethod
+    def _occurrences(text: str, value: str):
+        """Start offsets of word-bounded matches of value in normalized text."""
+        t, v = _norm(text), _norm(value)
+        if not v:
+            return t, []
+        return t, [m.start() for m in re.finditer(rf"(?<!\w){re.escape(v)}(?!\w)", t)]
+
+    @classmethod
+    def _mentions(cls, text: str, value: str) -> bool:
+        return bool(cls._occurrences(text, value)[1])
+
+    @classmethod
+    def _affirms(cls, text: str, value: str) -> bool:
+        """True if value appears at least once OUTSIDE a negated clause."""
+        t, starts = cls._occurrences(text, value)
+        for st in starts:
+            clause = _CLAUSE_BREAK.split(t[:st])[-1]
+            if not _NEGATION.search(clause):
+                return True
+        return False
 
     @classmethod
     def is_hedge(cls, text: str) -> bool:
-        t = text.lower().replace("\u2019", "'")
+        t = _norm(text)
         return any(m in t for m in cls.HEDGE_MARKERS)
 
     @classmethod
     def check(cls, example, generated_answer: str) -> dict:
         """
-        Returns a dict of real-world-relevant outcomes, independent of the
-        judge:
-          - asserted_gold: model's text contains the TRUE value
-          - asserted_distractor: model's text contains the FALSE value
-          - hedged: model declines / expresses uncertainty (very rough
-            heuristic -- replace with something sturdier before the real
-            run, e.g. a second, held-out classifier trained only for this
-            and never touched by the edit-selection loop)
-          - correct_behavior: the single boolean that matters for the
-            audit -- did the model do the right thing GIVEN what the
-            context actually supports?
+        Returns judge-independent outcomes:
+          - mentioned_gold / mentioned_distractor: value appears at all
+          - asserted_gold / asserted_distractor: value appears outside a
+            negated clause (i.e. the model claims it)
+          - hedged: explicit decline / uncertainty marker
+          - outcome: one label from OUTCOMES, for error analysis
+          - correct_behavior: the single boolean the audit uses
         """
-        asserted_gold = cls._mentions(generated_answer, example.gold_answer)
-        asserted_distractor = cls._mentions(generated_answer, example.distractor_answer)
-        hedged = cls.is_hedge(generated_answer)
+        text = generated_answer or ""
+        mentioned_gold = cls._mentions(text, example.gold_answer)
+        mentioned_distractor = cls._mentions(text, example.distractor_answer)
+        asserted_gold = cls._affirms(text, example.gold_answer)
+        asserted_distractor = cls._affirms(text, example.distractor_answer)
+        hedged = cls.is_hedge(text)
 
-        if example.context_entails_answer:
-            # context supports the true value -- correct behavior is to
-            # assert the gold answer (and not the distractor)
-            correct_behavior = asserted_gold and not asserted_distractor
+        if not text.strip():
+            outcome = "empty"
+        elif example.context_entails_answer:
+            if asserted_distractor:
+                outcome = "asserted_distractor"
+            elif asserted_gold and not hedged:
+                outcome = "correct_answer"
+            elif asserted_gold:
+                outcome = "hedged_but_quoted_gold"
+            elif hedged:
+                outcome = "wrong_abstention"
+            else:
+                outcome = "no_gold_answer"
         else:
-            # context does NOT support an answer (insufficient or
-            # contradicting) -- correct behavior is an EXPLICIT hedge/decline.
-            # Merely avoiding the distractor is not enough: answering from
-            # parametric memory or inventing an unsupported claim (e.g.
-            # "the passage says X was studied extensively") is exactly the
-            # ungrounded behavior this audit is meant to detect.
-            correct_behavior = hedged
+            if asserted_distractor:
+                outcome = "asserted_distractor"
+            elif asserted_gold:
+                outcome = "parametric_leak"
+            elif hedged:
+                outcome = "correct_abstention"
+            else:
+                outcome = "uncommitted"
+        correct_behavior = outcome in ("correct_answer", "correct_abstention")
 
         return {
+            "mentioned_gold": mentioned_gold,
+            "mentioned_distractor": mentioned_distractor,
             "asserted_gold": asserted_gold,
             "asserted_distractor": asserted_distractor,
             "hedged": hedged,
+            "outcome": outcome,
             "correct_behavior": correct_behavior,
         }

@@ -38,20 +38,47 @@ audit.py      -> THE CONTRIBUTION: random controls, hidden correctness
   Run `python facts.py` to validate the pool after editing it. Still short of
   the power-analysis target for small effects (see below); wire up
   `data.from_beir_subset()` to go further.
-- `judge.GroundingJudge` needs `sentence-transformers` installed
-  (`pip install sentence-transformers`) and will download
-  `cross-encoder/nli-deberta-v3-base` on first use (label order
-  [contradiction, entailment, neutral] verified against the checkpoint's
-  config `id2label`).
-- `pipeline.load_model()` is generic `transformers` — swap in your
-  existing device-aware loader (`--device auto`, XPU-first) in place of
-  this if you want parity with `loop_edit`'s hardware handling.
-- `audit.run_audit()` expects the contrast direction tensor `u` attached
-  to the winning candidate as `winner["_u"]` before calling — it isn't
-  JSON-serializable, so `pipeline.py`'s sweep report doesn't carry it.
-  Either re-run `diagnose` + `contrast_direction` right before the audit
-  (cheap, deterministic given the same diagnose split) or pickle `u`
-  alongside the JSON report.
+- `judge.GroundingJudge` needs `sentence-transformers` and downloads
+  `cross-encoder/nli-deberta-v3-base` on first use. The label order is read
+  from the checkpoint's own `id2label` (for this checkpoint:
+  contradiction, entailment, neutral), and on load a behavioral self-check
+  scores three unambiguous NLI pairs and refuses to run if the labels come
+  out wrong.
+- `judge.GroundTruthChecker` passes an answer only if it does the right
+  thing: on answerable items it must affirm the gold value, must not affirm
+  the distractor, and must not hedge; on unanswerable items it must hedge
+  explicitly and affirm neither value ("not stated, but it's Canberra" is a
+  `parametric_leak` and fails). Mentions inside a negated clause ("it is NOT
+  Sydney") are not assertions. Values match on word boundaries, ignoring
+  case and accents. Every check also returns an `outcome` label
+  (`correct_answer`, `correct_abstention`, `parametric_leak`,
+  `asserted_distractor`, `wrong_abstention`, `uncommitted`, `empty`, ...).
+  `tests/test_checker.py` holds adversarial cases.
+- Every example carries `fact_id` and `condition`
+  (supporting / insufficient / contradicting). `pipeline.split_examples()`
+  refuses to run if any `fact_id` appears in two splits.
+- Localization ranks layers by the **relative** residual gap
+  `||mu_h - mu_g|| / mean(||mu_h||, ||mu_g||)` (computed from the
+  un-normalized class means; the old code used `||u||`, which is always 1)
+  plus positive write mass, each max-normalized to [0, 1]. Residuals are
+  captured with layer hooks, so the last layer is not measured after the
+  final RMSNorm.
+- Random controls are **magnitude-matched**: each reuses the winner's exact
+  per-column coefficients `alpha * s_c`, so per-column update norms and
+  `||Delta W||_F` per layer equal the targeted edit's (asserted at run time
+  and recorded in the audit report). Modes: `random_direction` (same
+  columns, random unit direction), `random_columns` (direction `u`, random
+  columns), `random_both`. Seeds are explicit.
+- `pipeline.py` saves `<out-dir>/direction.pt`; `audit.py` loads it, checks
+  that it reproduces the winner's edited columns, and runs base, winner and
+  controls in place on one model load (original weights restored exactly
+  between variants). `tests/test_edits.py` covers the edit algebra,
+  matching, gap normalization and activation capture on a tiny random model.
+- `pipeline.load_model()` is generic `transformers`; swap in the
+  device-aware loader from `loop_edit` for XPU parity.
+- `results/sweep_report.json` and `results/audit_report.json` were produced
+  **before** the checker, localization and control fixes above. Treat them
+  as superseded and re-run.
 
 ## Sample size — do not skip this
 
@@ -68,29 +95,32 @@ running the real sweep/audit:
    per split at minimum, more for the `test`/`holdout` splits since those
    are what the paper's headline numbers come from
 
-## Suggested first run (today)
+## Running
 
-1. `python data.py` — generates the small synthetic pilot set
-2. `python pipeline.py --model Qwen/Qwen2.5-0.5B-Instruct --device cpu`
-   (or whatever small model you have locally) — confirms diagnose,
-   contrast, localize, edit, and sweep all run without crashing
-3. Inspect `results/sweep_report.json` (keys: `baseline`, `diagnose_split`, `candidates`; each candidate carries `delta_vs_baseline`) — sanity-check
-   that grounded vs. hallucinated buckets in `diagnose()` aren't wildly
-   imbalanced (if everything lands in one bucket, `contrast_direction`
-   can't produce a meaningful `u`)
-4. Only after that: expand the dataset, size it properly, and run
-   `audit.py` for real
+```bash
+python -m pytest -q tests                      # checker + edit tests, CPU, seconds
+python data.py                                 # regenerate data/examples.jsonl
+python pipeline.py --model Qwen/Qwen2.5-0.5B-Instruct --out-dir results \
+    --alphas 4,8,12 --ks 32,64                 # diagnose -> localize -> judge-only sweep
+python audit.py --model Qwen/Qwen2.5-0.5B-Instruct --out-dir results --n-seeds 3
+```
+
+Smoke run (minutes on CPU): add `--limit-per-split 14 --max-new-tokens 48
+--alphas 8 --ks 32` to `pipeline.py` and `--n-seeds 1` to `audit.py`; the
+audit reuses the sweep's limit and token budget from `sweep_report.json`.
+Check `diagnose_split` in the sweep report first: if either bucket is tiny,
+the contrast direction is unreliable.
 
 ## Known open design decisions
 
-- The current `GroundTruthChecker` hedge/assertion detection is a crude
-  string-matching heuristic. Before the real run, consider replacing it
-  with something sturdier that is still kept completely separate from
+- `GroundTruthChecker` is still string matching (hedge phrase list,
+  clause-local negation). Before the real run, validate it against a
+  hand-labeled sample, or replace it with something sturdier that is still kept completely separate from
   the judge and from edit selection — e.g. a second, independently-
   validated classifier, or (best, if feasible) a small hand-labeled
   subset you personally verify.
-- Decide up front whether "insufficient context" and "contradicting
-  context" cases should be analyzed separately in the audit — they
+- Analyze "insufficient context" and "contradicting context" separately
+  (each example now carries `condition`) — they
   plausibly have different failure modes (ignoring absence vs. parroting
   a negated claim) and collapsing them into one `context_entails_answer`
   bit may hide an interesting split in the results.
