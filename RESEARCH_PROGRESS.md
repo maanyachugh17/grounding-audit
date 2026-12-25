@@ -12,7 +12,7 @@ new, versioned output directories.
 
 | # | Task | Status |
 |---|------|--------|
-| 1 | Fix & validate implementation | **In progress** (grounding-audit part done; unified CLI, loop_edit audit pending) |
+| 1 | Fix & validate implementation | grounding-audit done incl. unified CLI (`cli.py`, smoke-tested); loop_edit audit pending |
 | 2 | Stronger controls (≥30 seeds, 4 control families, budget-matched search) | Controls implemented + unit-tested; 30-seed runs **not run** |
 | 3 | Full layer/strength/sparsity sweep | Not started |
 | 4 | Localization vs causal effectiveness; steering/patching/ablation | Not started |
@@ -97,6 +97,31 @@ fixed in the config). `python estimate.py` reproduces the table; for one model a
 
 Three models plus new datasets multiply this several-fold; that is why GPU/XPU time is needed. Not measured yet:
 speed on the Arc 140V (XPU), Llama 3.2-1B and Gemma 3-1B (about 2× larger → expect roughly 2–3× slower on CPU).
+
+## 2c. Running on a GPU/XPU machine (e.g. the Arc 140V)
+
+This session cannot reach your computer (remote computer access is disabled for the account), so heavy runs go
+through git: run locally, commit the `runs/<name>/` directory, push to this branch, and I analyse it here.
+Keep every run **entirely on one device and dtype**: greedy outputs differ slightly across devices/dtypes, so
+never mix CPU and XPU generations inside one comparison.
+
+```bash
+git clone https://github.com/maanyachugh17/grounding-audit && cd grounding-audit
+git checkout claude/zen-gates-8bvgpk
+pip install torch transformers sentence-transformers scipy pytest     # use your existing XPU-enabled torch
+python -m pytest tests -q                                             # expect 47 passed
+python -c "import torch; print(torch.xpu.is_available())"             # must print True
+# 1. timing (decides the grid size): 24 examples, prints s/example
+python cli.py sweep --run arc_smoke --device xpu --limit 12 --layer-mode ranked --alphas 8 --ks 64 --note "timing"
+# 2. the real sweep: every single layer, both signs, 2 sparsities; JUDGE-ONLY selection is frozen at the end
+python cli.py sweep --run arc_v2 --device xpu --kind exploratory --note "single-layer sweep, v2 code"
+# 3. the audit: refuses to run unless the selection is frozen; 4 control families x 30 seeds, test+holdout
+python cli.py audit --run arc_v2 --device xpu --seeds 30 --equiv-margin 0.05
+python cli.py report --run arc_v2
+git add runs/arc_v2 runs/registry.jsonl && git commit -m "arc_v2 run" && git push
+```
+If a run is interrupted, re-run the same sweep command with `--resume` (finished candidates are skipped).
+`runs/smoke*/` is gitignored; real runs are committed and never overwritten.
 
 ## 3. Claim register (current)
 

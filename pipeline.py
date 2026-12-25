@@ -182,7 +182,7 @@ def apply_edit(model, u, layer_k_pairs, alpha=8.0, k=64):
     with torch.no_grad():
         for layer_idx in layer_k_pairs:
             down_proj = model.model.layers[layer_idx].mlp.down_proj.weight  # [d_model, d_ff]
-            u_l = u[layer_idx]
+            u_l = u[layer_idx].to(down_proj.dtype)  # match model dtype (bf16 runs)
             s = down_proj.T @ u_l  # [d_ff]
             topk = torch.topk(s, k=min(k, s.shape[0]))
             cols = topk.indices.tolist()
