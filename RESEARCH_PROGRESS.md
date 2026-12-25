@@ -81,6 +81,23 @@ CI [+1.96, +2.58], 3 replicates, 24 prompts); α=4 not significant; no improveme
 * **D4. Scale of the requested programme.** Tasks 2–12 at 30 seeds × many layers × 3 models are weeks of
   CPU. A GPU/XPU is needed for the multi-model and 30-seed grids. A compute estimate script is pending.
 
+## 2b. Compute estimate (measured, not guessed)
+
+Measured in this container (4 CPU cores, no GPU): Qwen2.5-0.5B-Instruct, fp32, greedy, 128 new tokens,
+judge included: **0.48 s/example at batch 24** (1.33 s/example at batch 8; batch size matters, so it is
+fixed in the config). `python estimate.py` reproduces the table; for one model and the current 171-fact set:
+
+| Stage | Variants × examples | CPU hours |
+|---|---|---|
+| Per-layer sweep (24 layers × 4 α × ±sign × 2 k) | 384 × 96 | 4.9 |
+| Main audit (base, winner, zero-strength) | 3 × 291 | 0.1 |
+| Controls (4 families × 30 seeds, test + holdout) | 120 × 291 | 4.7 |
+| Budget-matched random search (30 repeats × 48 candidates) | 1440 × 96 | 18.4 |
+| **Total (one model, one dataset)** | | **≈ 28** |
+
+Three models plus new datasets multiply this several-fold; that is why GPU/XPU time is needed. Not measured yet:
+speed on the Arc 140V (XPU), Llama 3.2-1B and Gemma 3-1B (about 2× larger → expect roughly 2–3× slower on CPU).
+
 ## 3. Claim register (current)
 
 | Claim | Status | Evidence |
