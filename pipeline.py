@@ -182,7 +182,7 @@ def apply_edit(model, u, layer_k_pairs, alpha=8.0, k=64):
     with torch.no_grad():
         for layer_idx in layer_k_pairs:
             down_proj = model.model.layers[layer_idx].mlp.down_proj.weight  # [d_model, d_ff]
-            u_l = u[layer_idx].to(down_proj.dtype)  # match model dtype (bf16 runs)
+            u_l = u[layer_idx].to(device=down_proj.device, dtype=down_proj.dtype)  # match model dtype (bf16 runs)
             s = down_proj.T @ u_l  # [d_ff]
             topk = torch.topk(s, k=min(k, s.shape[0]))
             cols = topk.indices.tolist()
@@ -219,16 +219,17 @@ def make_random_control(model, u, edit_spec, mode="random_direction", seed=0):
             new_layers = layers
         with torch.no_grad():
             for src, dst in zip(layers, new_layers):
-                u_src = u[src].to(torch.float32)
                 src_w = fresh_model.model.layers[src].mlp.down_proj.weight
+                u_src = u[src].to(device=src_w.device, dtype=torch.float32)
                 s_src = (src_w.float().T @ u_src)  # scale terms, from the UNEDITED model
                 s_vals = [s_src[c].item() for c in targeted[src]]
                 dp = fresh_model.model.layers[dst].mlp.down_proj.weight
                 if mode in ("random_direction", "fully_random"):
                     r = torch.randn(dp.shape[0], generator=g, dtype=torch.float32)
-                    direction = (r / r.norm()).to(dp.dtype)
+                    # drawn on CPU so (mode, seed) gives the same edit on every device
+                    direction = (r / r.norm()).to(device=dp.device, dtype=dp.dtype)
                 else:
-                    direction = u[src].to(dp.dtype)
+                    direction = u[src].to(device=dp.device, dtype=dp.dtype)
                 if mode in ("random_columns", "random_layers", "fully_random"):
                     cols = torch.randperm(dp.shape[1], generator=g)[: len(s_vals)].tolist()
                 else:
