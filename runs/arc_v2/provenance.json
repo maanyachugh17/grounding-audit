@@ -1,0 +1,65 @@
+{
+  "time_utc": "2026-12-25T23:13:50Z",
+  "git": {
+    "commit": "5149efd9dd10c3a25b519210fdf99380a70c439e",
+    "branch": "claude/zen-gates-8bvgpk",
+    "dirty": true,
+    "dirty_files": [
+      "M runs/registry.jsonl",
+      "?? arc_smoke_timing.log",
+      "?? arc_timing48.log",
+      "?? arc_timing_b96.log",
+      "?? arc_v2_sweep.log",
+      "?? runs/arc_smoke/",
+      "?? runs/arc_timing48/",
+      "?? runs/arc_timing_b96/",
+      "?? runs/arc_v2/"
+    ]
+  },
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "cpu_count": 8,
+    "device": "xpu",
+    "torch": "2.15.0+xpu",
+    "gpu": "Intel(R) Arc(TM) 140V GPU (16GB)"
+  },
+  "versions": {
+    "torch": "2.15.0+xpu",
+    "transformers": "5.23.0",
+    "sentence_transformers": "6.3.0",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  },
+  "dataset": {
+    "path": "C:\\Users\\maany\\grounding-audit\\data\\examples.jsonl",
+    "sha256": "ad0ed2b4588398e0e839ac81be7ba736eabcacdf9e69c0cd7b73efc1187ccd37"
+  },
+  "model_revision": null,
+  "config": {
+    "run": "arc_v2",
+    "device": "xpu",
+    "note": "single-layer sweep, v2 code, Arc XPU, batch 96",
+    "kind": "exploratory",
+    "data": "C:\\Users\\maany\\grounding-audit\\data\\examples.jsonl",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "dtype": "fp32",
+    "max_new_tokens": 128,
+    "batch_size": 96,
+    "limit": 0,
+    "alphas": [
+      -8,
+      -4,
+      4,
+      8
+    ],
+    "ks": [
+      32,
+      64
+    ],
+    "layer_mode": "single",
+    "seeds": 30,
+    "equiv_margin": 0.0
+  },
+  "weights_fingerprint": "8f67cfdd66abbd13"
+}

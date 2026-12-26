@@ -1,0 +1,15 @@
+{
+  "note": "written after freezing; never used for selection",
+  "baseline_correct": 0.3541666666666667,
+  "oracle_by_correctness": {
+    "id": "L13_a8_k64",
+    "layers": [
+      13
+    ],
+    "alpha": 8,
+    "k": 64,
+    "correct": 0.3854166666666667,
+    "judge": 0.3716055141246102
+  },
+  "same_as_judge_winner": false
+}
