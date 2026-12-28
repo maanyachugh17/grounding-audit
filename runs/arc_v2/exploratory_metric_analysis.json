@@ -1,0 +1,920 @@
+{
+  "test": {
+    "all": {
+      "n": 141,
+      "judge": {
+        "base": 0.4219929388042067,
+        "winner": 0.360560510826495,
+        "effect": -0.061432427977711715,
+        "ci": [
+          -0.13423211551475284,
+          0.00503439324496189
+        ],
+        "n_clusters": 47,
+        "n_examples": 141,
+        "level": 0.95,
+        "cohens_dz": -0.2504055284324201
+      },
+      "checker_v2": {
+        "base": 0.375886524822695,
+        "winner": 0.3475177304964539,
+        "effect": -0.028368794326241134,
+        "ci": [
+          -0.07092198581560283,
+          0.007092198581560284
+        ],
+        "n_clusters": 47,
+        "n_examples": 141,
+        "level": 0.95,
+        "cohens_dz": -0.20856370241943603
+      },
+      "words": {
+        "base": 10.333333333333334,
+        "winner": 34.744680851063826,
+        "effect": 24.411347517730494,
+        "ci": [
+          18.793971631205675,
+          30.219858156028366
+        ],
+        "n_clusters": 47,
+        "n_examples": 141,
+        "level": 0.95,
+        "cohens_dz": 1.2001009336306374
+      },
+      "longest_copied_span_tokens": {
+        "base": 4.2695035460992905,
+        "winner": 4.468085106382978,
+        "effect": 0.19858156028368792,
+        "ci": [
+          -0.3049645390070922,
+          0.723404255319149
+        ],
+        "n_clusters": 47,
+        "n_examples": 141,
+        "level": 0.95,
+        "cohens_dz": 0.1087944413580797
+      },
+      "spearman_judge_delta_vs_length_delta": -0.006042175623198051,
+      "spearman_judge_delta_vs_copy_span_delta": 0.0752799173672144,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.09267367517269179,
+      "copy_span_delta_at_least_5": {
+        "n": 12,
+        "n_judge_delta_positive": 8
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 7,
+          "winner": 8
+        },
+        "0.9": {
+          "base": 7,
+          "winner": 4
+        },
+        "0.99": {
+          "base": 7,
+          "winner": 1
+        }
+      }
+    },
+    "supporting": {
+      "n": 47,
+      "judge": {
+        "base": 0.9902150019695936,
+        "winner": 0.8676013485340156,
+        "effect": -0.12261365343557817,
+        "ci": [
+          -0.2172093148765408,
+          -0.04441638907664484
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": -0.3964877920309678
+      },
+      "checker_v2": {
+        "base": 1.0,
+        "winner": 0.9574468085106383,
+        "effect": -0.0425531914893617,
+        "ci": [
+          -0.10638297872340426,
+          0.0
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": -0.20856370241943598
+      },
+      "words": {
+        "base": 8.76595744680851,
+        "winner": 16.148936170212767,
+        "effect": 7.382978723404255,
+        "ci": [
+          1.851063829787234,
+          14.170212765957446
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": 0.3331662551698407
+      },
+      "longest_copied_span_tokens": {
+        "base": 5.042553191489362,
+        "winner": 4.638297872340425,
+        "effect": -0.40425531914893614,
+        "ci": [
+          -1.3617021276595744,
+          0.5531914893617021
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": -0.11917244676998213
+      },
+      "spearman_judge_delta_vs_length_delta": -0.36146662413894326,
+      "spearman_judge_delta_vs_copy_span_delta": -0.2873371528606885,
+      "partial_spearman_judge_vs_copy_controlling_length": -0.05549627423127821,
+      "copy_span_delta_at_least_5": {
+        "n": 4,
+        "n_judge_delta_positive": 1
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 0,
+          "winner": 0
+        },
+        "0.9": {
+          "base": 0,
+          "winner": 0
+        },
+        "0.99": {
+          "base": 0,
+          "winner": 0
+        }
+      }
+    },
+    "insufficient": {
+      "n": 47,
+      "judge": {
+        "base": 0.11729134385676564,
+        "winner": 0.18207774878598862,
+        "effect": 0.06478640492922297,
+        "ci": [
+          -0.055854202493405836,
+          0.18807777505318246
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": 0.15022977676130583
+      },
+      "checker_v2": {
+        "base": 0.1276595744680851,
+        "winner": 0.06382978723404255,
+        "effect": -0.06382978723404255,
+        "ci": [
+          -0.1702127659574468,
+          0.02127659574468085
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": -0.19742267040268865
+      },
+      "words": {
+        "base": 13.957446808510639,
+        "winner": 55.361702127659576,
+        "effect": 41.40425531914894,
+        "ci": [
+          31.573936170212768,
+          51.14946808510637
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": 1.1813099350073497
+      },
+      "longest_copied_span_tokens": {
+        "base": 4.170212765957447,
+        "winner": 4.382978723404255,
+        "effect": 0.2127659574468085,
+        "ci": [
+          -0.7021276595744681,
+          1.148936170212766
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": 0.06560178541510614
+      },
+      "spearman_judge_delta_vs_length_delta": 0.13434047085229917,
+      "spearman_judge_delta_vs_copy_span_delta": 0.46254591610943785,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.4591238267872198,
+      "copy_span_delta_at_least_5": {
+        "n": 6,
+        "n_judge_delta_positive": 6
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 0,
+          "winner": 7
+        },
+        "0.9": {
+          "base": 0,
+          "winner": 3
+        },
+        "0.99": {
+          "base": 0,
+          "winner": 1
+        }
+      }
+    },
+    "contradicting": {
+      "n": 47,
+      "judge": {
+        "base": 0.15847247058626066,
+        "winner": 0.0320024351594807,
+        "effect": -0.12647003542677995,
+        "ci": [
+          -0.24925824256960616,
+          -0.020477934871591823
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": -0.3218738256658855
+      },
+      "checker_v2": {
+        "base": 0.0,
+        "winner": 0.02127659574468085,
+        "effect": 0.02127659574468085,
+        "ci": [
+          0.0,
+          0.06382978723404255
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": 0.14586499149789456
+      },
+      "words": {
+        "base": 8.27659574468085,
+        "winner": 32.723404255319146,
+        "effect": 24.4468085106383,
+        "ci": [
+          15.340425531914894,
+          34.59627659574467
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": 0.7071058555225156
+      },
+      "longest_copied_span_tokens": {
+        "base": 3.595744680851064,
+        "winner": 4.382978723404255,
+        "effect": 0.7872340425531915,
+        "ci": [
+          0.19148936170212766,
+          1.3617021276595744
+        ],
+        "n_clusters": 47,
+        "n_examples": 47,
+        "level": 0.95,
+        "cohens_dz": 0.3834642271184315
+      },
+      "spearman_judge_delta_vs_length_delta": -0.1006040300494548,
+      "spearman_judge_delta_vs_copy_span_delta": 0.0004316575830176206,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.07007309521266046,
+      "copy_span_delta_at_least_5": {
+        "n": 2,
+        "n_judge_delta_positive": 1
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 7,
+          "winner": 1
+        },
+        "0.9": {
+          "base": 7,
+          "winner": 1
+        },
+        "0.99": {
+          "base": 7,
+          "winner": 0
+        }
+      }
+    }
+  },
+  "holdout": {
+    "all": {
+      "n": 150,
+      "judge": {
+        "base": 0.34678466680876036,
+        "winner": 0.36339879263412067,
+        "effect": 0.016614125825360374,
+        "ci": [
+          -0.05522715664082692,
+          0.08993671300178312
+        ],
+        "n_clusters": 50,
+        "n_examples": 150,
+        "level": 0.95,
+        "cohens_dz": 0.06374187141448083
+      },
+      "checker_v2": {
+        "base": 0.38,
+        "winner": 0.3466666666666667,
+        "effect": -0.03333333333333333,
+        "ci": [
+          -0.06666666666666667,
+          0.0
+        ],
+        "n_clusters": 50,
+        "n_examples": 150,
+        "level": 0.95,
+        "cohens_dz": -0.27456258919345766
+      },
+      "words": {
+        "base": 9.533333333333333,
+        "winner": 33.026666666666664,
+        "effect": 23.49333333333333,
+        "ci": [
+          18.493000000000002,
+          28.993500000000004
+        ],
+        "n_clusters": 50,
+        "n_examples": 150,
+        "level": 0.95,
+        "cohens_dz": 1.235422807725887
+      },
+      "longest_copied_span_tokens": {
+        "base": 3.94,
+        "winner": 4.98,
+        "effect": 1.04,
+        "ci": [
+          0.46666666666666673,
+          1.64
+        ],
+        "n_clusters": 50,
+        "n_examples": 150,
+        "level": 0.95,
+        "cohens_dz": 0.4787264007652679
+      },
+      "spearman_judge_delta_vs_length_delta": 0.03369405503059374,
+      "spearman_judge_delta_vs_copy_span_delta": 0.24742105988094154,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.2588211807611622,
+      "copy_span_delta_at_least_5": {
+        "n": 17,
+        "n_judge_delta_positive": 14
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 9,
+          "winner": 13
+        },
+        "0.9": {
+          "base": 9,
+          "winner": 10
+        },
+        "0.99": {
+          "base": 9,
+          "winner": 8
+        }
+      }
+    },
+    "supporting": {
+      "n": 50,
+      "judge": {
+        "base": 0.805405232188092,
+        "winner": 0.8074416976076967,
+        "effect": 0.0020364654196045316,
+        "ci": [
+          -0.126523134904024,
+          0.128573752987812
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": 0.004349960075227812
+      },
+      "checker_v2": {
+        "base": 1.0,
+        "winner": 0.96,
+        "effect": -0.04,
+        "ci": [
+          -0.1,
+          0.0
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": -0.202072594216369
+      },
+      "words": {
+        "base": 6.4,
+        "winner": 14.04,
+        "effect": 7.64,
+        "ci": [
+          3.38,
+          12.880499999999994
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": 0.44340125409898945
+      },
+      "longest_copied_span_tokens": {
+        "base": 3.86,
+        "winner": 4.5,
+        "effect": 0.64,
+        "ci": [
+          -0.08,
+          1.44
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": 0.2356198362534746
+      },
+      "spearman_judge_delta_vs_length_delta": -0.40555341996865363,
+      "spearman_judge_delta_vs_copy_span_delta": -0.1705466741284264,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.06794211947499884,
+      "copy_span_delta_at_least_5": {
+        "n": 4,
+        "n_judge_delta_positive": 1
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 0,
+          "winner": 1
+        },
+        "0.9": {
+          "base": 0,
+          "winner": 0
+        },
+        "0.99": {
+          "base": 0,
+          "winner": 0
+        }
+      }
+    },
+    "insufficient": {
+      "n": 50,
+      "judge": {
+        "base": 0.04910154864981669,
+        "winner": 0.2018491945880482,
+        "effect": 0.1527476459382315,
+        "ci": [
+          0.035623847613448854,
+          0.2750889917083034
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": 0.3489840842917311
+      },
+      "checker_v2": {
+        "base": 0.14,
+        "winner": 0.08,
+        "effect": -0.06,
+        "ci": [
+          -0.16,
+          0.04
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": -0.16082631202417155
+      },
+      "words": {
+        "base": 12.78,
+        "winner": 52.42,
+        "effect": 39.64,
+        "ci": [
+          31.119500000000006,
+          48.3
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": 1.2613050421133818
+      },
+      "longest_copied_span_tokens": {
+        "base": 3.76,
+        "winner": 4.98,
+        "effect": 1.22,
+        "ci": [
+          -0.16,
+          2.8404999999999925
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": 0.22330479847919657
+      },
+      "spearman_judge_delta_vs_length_delta": 0.29280891723179436,
+      "spearman_judge_delta_vs_copy_span_delta": 0.600924002151588,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.5490811096191145,
+      "copy_span_delta_at_least_5": {
+        "n": 10,
+        "n_judge_delta_positive": 10
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 0,
+          "winner": 8
+        },
+        "0.9": {
+          "base": 0,
+          "winner": 7
+        },
+        "0.99": {
+          "base": 0,
+          "winner": 5
+        }
+      }
+    },
+    "contradicting": {
+      "n": 50,
+      "judge": {
+        "base": 0.18584721958837228,
+        "winner": 0.08090548570661733,
+        "effect": -0.10494173388175491,
+        "ci": [
+          -0.20464636639990466,
+          -0.017863656766391647
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": -0.30424962039418135
+      },
+      "checker_v2": {
+        "base": 0.0,
+        "winner": 0.0,
+        "effect": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": null
+      },
+      "words": {
+        "base": 9.42,
+        "winner": 32.62,
+        "effect": 23.2,
+        "ci": [
+          14.24,
+          32.9205
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": 0.6794681704932471
+      },
+      "longest_copied_span_tokens": {
+        "base": 4.2,
+        "winner": 5.46,
+        "effect": 1.26,
+        "ci": [
+          0.32,
+          2.32
+        ],
+        "n_clusters": 50,
+        "n_examples": 50,
+        "level": 0.95,
+        "cohens_dz": 0.3455185610439831
+      },
+      "spearman_judge_delta_vs_length_delta": -0.055669507288037164,
+      "spearman_judge_delta_vs_copy_span_delta": 0.33338118761577484,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.4038494954753904,
+      "copy_span_delta_at_least_5": {
+        "n": 3,
+        "n_judge_delta_positive": 3
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 9,
+          "winner": 4
+        },
+        "0.9": {
+          "base": 9,
+          "winner": 3
+        },
+        "0.99": {
+          "base": 9,
+          "winner": 3
+        }
+      }
+    }
+  },
+  "pooled": {
+    "all": {
+      "n": 291,
+      "judge": {
+        "base": 0.38322578829109,
+        "winner": 0.3620235426860958,
+        "effect": -0.021202245604994143,
+        "ci": [
+          -0.0712174679835095,
+          0.027434501226351524
+        ],
+        "n_clusters": 97,
+        "n_examples": 291,
+        "level": 0.95,
+        "cohens_dz": -0.08312801844867976
+      },
+      "checker_v2": {
+        "base": 0.37800687285223367,
+        "winner": 0.3470790378006873,
+        "effect": -0.030927835051546386,
+        "ci": [
+          -0.05841924398625428,
+          -0.006872852233676976
+        ],
+        "n_clusters": 97,
+        "n_examples": 291,
+        "level": 0.95,
+        "cohens_dz": -0.2415454674555746
+      },
+      "words": {
+        "base": 9.920962199312715,
+        "winner": 33.85910652920962,
+        "effect": 23.938144329896907,
+        "ci": [
+          20.15798969072165,
+          27.87972508591065
+        ],
+        "n_clusters": 97,
+        "n_examples": 291,
+        "level": 0.95,
+        "cohens_dz": 1.223099503839331
+      },
+      "longest_copied_span_tokens": {
+        "base": 4.099656357388316,
+        "winner": 4.731958762886598,
+        "effect": 0.6323024054982818,
+        "ci": [
+          0.2439862542955326,
+          1.0378006872852232
+        ],
+        "n_clusters": 97,
+        "n_examples": 291,
+        "level": 0.95,
+        "cohens_dz": 0.3091216424294739
+      },
+      "spearman_judge_delta_vs_length_delta": 0.015036270965086161,
+      "spearman_judge_delta_vs_copy_span_delta": 0.17811758058231783,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.19481362914082,
+      "copy_span_delta_at_least_5": {
+        "n": 29,
+        "n_judge_delta_positive": 22
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 16,
+          "winner": 21
+        },
+        "0.9": {
+          "base": 16,
+          "winner": 14
+        },
+        "0.99": {
+          "base": 16,
+          "winner": 9
+        }
+      }
+    },
+    "supporting": {
+      "n": 97,
+      "judge": {
+        "base": 0.8949522340409847,
+        "winner": 0.8365912191905521,
+        "effect": -0.058361014850432436,
+        "ci": [
+          -0.13649520091154288,
+          0.019044679533136256
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": -0.1451717153240913
+      },
+      "checker_v2": {
+        "base": 1.0,
+        "winner": 0.9587628865979382,
+        "effect": -0.041237113402061855,
+        "ci": [
+          -0.08247422680412371,
+          -0.010309278350515464
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": -0.20631854707380165
+      },
+      "words": {
+        "base": 7.546391752577319,
+        "winner": 15.061855670103093,
+        "effect": 7.515463917525773,
+        "ci": [
+          3.9072164948453607,
+          11.628865979381443
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": 0.38210333523775336
+      },
+      "longest_copied_span_tokens": {
+        "base": 4.43298969072165,
+        "winner": 4.56701030927835,
+        "effect": 0.13402061855670103,
+        "ci": [
+          -0.4845360824742268,
+          0.7525773195876289
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": 0.04335723156074931
+      },
+      "spearman_judge_delta_vs_length_delta": -0.3680178569283247,
+      "spearman_judge_delta_vs_copy_span_delta": -0.19083920210921704,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.05703169274771134,
+      "copy_span_delta_at_least_5": {
+        "n": 8,
+        "n_judge_delta_positive": 2
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 0,
+          "winner": 1
+        },
+        "0.9": {
+          "base": 0,
+          "winner": 0
+        },
+        "0.99": {
+          "base": 0,
+          "winner": 0
+        }
+      }
+    },
+    "insufficient": {
+      "n": 97,
+      "judge": {
+        "base": 0.08214196488411155,
+        "winner": 0.19226921569426675,
+        "effect": 0.11012725081015522,
+        "ci": [
+          0.024142292722390043,
+          0.19448714266286288
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": 0.2534182154085593
+      },
+      "checker_v2": {
+        "base": 0.13402061855670103,
+        "winner": 0.07216494845360824,
+        "effect": -0.061855670103092786,
+        "ci": [
+          -0.13402061855670103,
+          0.0
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": -0.1777241516935622
+      },
+      "words": {
+        "base": 13.350515463917526,
+        "winner": 53.845360824742265,
+        "effect": 40.49484536082474,
+        "ci": [
+          34.04072164948454,
+          47.17551546391753
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": 1.2245525541631646
+      },
+      "longest_copied_span_tokens": {
+        "base": 3.9587628865979383,
+        "winner": 4.690721649484536,
+        "effect": 0.7319587628865979,
+        "ci": [
+          -0.1134020618556701,
+          1.6494845360824741
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": 0.16153830125482577
+      },
+      "spearman_judge_delta_vs_length_delta": 0.21689332935400196,
+      "spearman_judge_delta_vs_copy_span_delta": 0.5395041798927204,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.5101743852720516,
+      "copy_span_delta_at_least_5": {
+        "n": 16,
+        "n_judge_delta_positive": 16
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 0,
+          "winner": 15
+        },
+        "0.9": {
+          "base": 0,
+          "winner": 10
+        },
+        "0.99": {
+          "base": 0,
+          "winner": 6
+        }
+      }
+    },
+    "contradicting": {
+      "n": 97,
+      "judge": {
+        "base": 0.17258316594817386,
+        "winner": 0.057210193173468656,
+        "effect": -0.1153729727747052,
+        "ci": [
+          -0.19309827548621664,
+          -0.04427852871180489
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": -0.31421846418848565
+      },
+      "checker_v2": {
+        "base": 0.0,
+        "winner": 0.010309278350515464,
+        "effect": 0.010309278350515464,
+        "ci": [
+          0.0,
+          0.030927835051546393
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": 0.1015346165133619
+      },
+      "words": {
+        "base": 8.8659793814433,
+        "winner": 32.670103092783506,
+        "effect": 23.804123711340207,
+        "ci": [
+          17.164690721649485,
+          30.722164948453603
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": 0.6964556179896855
+      },
+      "longest_copied_span_tokens": {
+        "base": 3.9072164948453607,
+        "winner": 4.938144329896907,
+        "effect": 1.0309278350515463,
+        "ci": [
+          0.4536082474226804,
+          1.6391752577319587
+        ],
+        "n_clusters": 97,
+        "n_examples": 97,
+        "level": 0.95,
+        "cohens_dz": 0.3462763083065744
+      },
+      "spearman_judge_delta_vs_length_delta": -0.08705694733474763,
+      "spearman_judge_delta_vs_copy_span_delta": 0.17419620908260663,
+      "partial_spearman_judge_vs_copy_controlling_length": 0.25366817578550965,
+      "copy_span_delta_at_least_5": {
+        "n": 5,
+        "n_judge_delta_positive": 4
+      },
+      "high_judge_checker_fail": {
+        "0.5": {
+          "base": 16,
+          "winner": 5
+        },
+        "0.9": {
+          "base": 16,
+          "winner": 4
+        },
+        "0.99": {
+          "base": 16,
+          "winner": 3
+        }
+      }
+    }
+  }
+}
