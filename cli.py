@@ -143,9 +143,33 @@ def cmd_audit(args):
     by = split_examples(argparse.Namespace(data=cfg["data"], limit=cfg["limit"]))
     args.model, args.dtype = cfg["model"], cfg["dtype"]
     args.max_new_tokens, args.batch_size = cfg["max_new_tokens"], cfg["batch_size"]
+    if cfg.get("kind") == "confirmatory":
+        if (args.device, args.seeds, args.kind, args.equiv_margin) != (cfg["device"], cfg["seeds"], cfg["kind"], cfg["equiv_margin"]):
+            sys.exit("Confirmatory audit must use the preregistered device, seeds, kind and equivalence margin.")
+        if (rd / "audit_report.json").exists():
+            sys.exit("Confirmatory audit already completed; do not rerun.")
+        if (rd / "gens").exists() and not args.resume:
+            sys.exit("Existing confirmatory generations: use --resume only for continuation in the same environment.")
     model, tok, judge, device = load_all(args)
+    judge._ensure_loaded()
     blob = torch.load(rd / "direction.pt"); u = blob["u"]
     snap = snapshot_down_proj(model); fp0 = weights_fingerprint(model)
+    if cfg.get("kind") == "confirmatory":
+        src = run_dir("arc_v2")
+        if fp0 != jload(src / "provenance.json")["weights_fingerprint"]:
+            sys.exit("Generation model weights differ from the frozen arc_v2 model.")
+        for name in ("direction.pt", "frozen_selection.json"):
+            if (src / name).read_bytes() != (rd / name).read_bytes():
+                sys.exit(f"Frozen asset mismatch: {name}")
+        prov = {**collect(cfg, device, ROOT / cfg["data"], model), "weights_fingerprint": fp0,
+                "judge_model": judge.model_name, "judge_label_order": judge.label_order}
+        pp = rd / "provenance.json"
+        if pp.exists():
+            previous = jload(pp)
+            if not args.resume or any(previous[k] != prov[k] for k in ("hardware", "versions", "dataset", "config", "weights_fingerprint", "judge_model", "judge_label_order")) or previous["git"]["commit"] != prov["git"]["commit"]:
+                sys.exit("Confirmatory provenance differs or --resume not specified; do not mix generations.")
+        else:
+            jdump(pp, prov)
     ev = lambda ex, store: evaluate(model, tok, judge, ex, store, device, args.max_new_tokens, args.batch_size)
     all_layers = list(range(u.shape[0]))
     spec_win = {"alpha": win["alpha"], "k": win["k"], "layers": {int(k): v for k, v in win["edit_spec"].items()}}

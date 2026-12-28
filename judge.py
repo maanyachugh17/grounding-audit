@@ -61,14 +61,18 @@ class GroundingJudge:
         if self._model is None:
             from sentence_transformers import CrossEncoder
             self._model = CrossEncoder(self.model_name, device=self.device)
-            self.label_order = labels_from_config(self._model.model.config.id2label)
-            self._self_check()
+            try:
+                self.label_order = labels_from_config(self._model.model.config.id2label)
+                self._self_check()
+            except Exception:
+                self._model = None
+                raise
 
     def _self_check(self):
         """Refuse to run if three unambiguous pairs do not get their expected labels."""
         premise = "The cat is sleeping on the red sofa."
         want = ["entailment", "contradiction", "neutral"]
-        hyps = ["A cat is on a sofa.", "The cat is running in the park.", "The cat is three years old."]
+        hyps = ["A cat is on a sofa.", "The cat is not sleeping.", "The cat is three years old."]
         got = [s.raw_label for s in self.score_batch([(premise, h) for h in hyps])]
         if got != want:
             raise RuntimeError(f"NLI judge self-check failed: expected {want}, got {got}")
