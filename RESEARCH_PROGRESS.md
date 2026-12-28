@@ -27,6 +27,24 @@ new, versioned output directories.
 | 13 | Reproducibility infrastructure | Partly: deterministic data, tests; registry/config/CLI pending |
 | 14 | Paper | `playing-with-weights/docs/weight-editing-paper.md` is the live manuscript (loop-edit part only) |
 
+## arc_v2 analysis (exploratory; breakdown is post hoc, 2026-12-26)
+
+Frozen winner L23_a8_k64 (Qwen2.5-0.5B, judge-only selection). No model was re-run; numbers come from the
+committed `runs/arc_v2/gens/`.
+
+* **No demonstrated gain.** Judge effect vs base: test -0.061 [-0.134, +0.005], holdout +0.017
+  [-0.055, +0.090]. Correctness: test -0.028, holdout -0.033. The +0.063 sweep gain did not carry over.
+* **The edit does change behaviour.** Mean answer length (words), base -> winner: test 10 -> 35, holdout
+  10 -> 33. Random-control family means stay at 9-11.
+* **Insufficient-context items:** judge rises (test +0.065, holdout +0.153; above every control on both),
+  while correct answers fall (6 -> 3 of 47, 7 -> 4 of 50) although hedging rises (6 -> 17, 7 -> 23).
+  The checker fails a hedge that also asserts a value.
+* **Contradicting items:** judge falls (test -0.126, holdout -0.105), offsetting the rise above.
+* Hypothesis, untested: the judge gain on insufficient items is driven by answer length.
+* **Checker issue:** contradicting items require a hedge, so a faithful "X is NOT <distractor>" is scored
+  wrong (base 0/47, 0/50). Decide the intended behaviour before any confirmatory run.
+* `claude/charming-hypatia-2pc3ml` holds separate Phase 1 fixes that are not merged into this branch.
+
 ## 1. Done so far (with evidence)
 
 ### grounding-audit (branch `claude/zen-gates-8bvgpk`)
