@@ -62,4 +62,13 @@ def test_v1_legacy_still_reproduces_old_behaviour():
 
 
 def test_v2_reports_version():
-    assert G.check(ex(True), "Paris")["checker_version"] == 2
+    assert G.check(ex(True), "Paris")["checker_version"] == 3
+
+
+def test_v3_faithful_negation_on_contradicting():
+    e = ex(False); e.condition = "contradicting"
+    assert G.check(e, "The capital is not Lyon.")["correct_behavior"]
+    assert not G.check_v2(e, "The capital is not Lyon.")["correct_behavior"]
+    assert not G.check(e, "It is not Lyon; it is Paris.")["correct_behavior"]
+    assert not G.check(e, "It is Lyon.")["correct_behavior"]
+    assert not G.check(ex(False), "The capital is not Lyon.")["correct_behavior"]

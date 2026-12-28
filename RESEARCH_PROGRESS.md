@@ -45,6 +45,14 @@ committed `runs/arc_v2/gens/`.
   wrong (base 0/47, 0/50). Decide the intended behaviour before any confirmatory run.
 * `claude/charming-hypatia-2pc3ml` holds separate Phase 1 fixes that are not merged into this branch.
 
+### Checker v3 re-score (2026-12-26, no model re-run)
+
+v3: on contradicting items, a faithful "not <distractor>" without the true value counts as correct.
+Chosen after seeing arc_v2, so exploratory. `python rescore.py` -> `runs/arc_v2/rescore_v3.json`.
+The string rule also passes invented third values ("not 1924, it was 1903"), mostly in winner answers.
+Hand check of passing contradicting answers (`runs/arc_v2/hand_labels_contradicting.json`):
+test 60 -> 48 of 141, holdout 66 -> 53 of 150 (base -> winner). Do not use v3 alone for a confirmatory run.
+
 ## 1. Done so far (with evidence)
 
 ### grounding-audit (branch `claude/zen-gates-8bvgpk`)

@@ -142,7 +142,7 @@ class GroundTruthChecker:
     # counted as assertions, "hedge then guess" counted as correct on unsupported contexts, and the
     # bare marker "unable to" firing on unrelated text. v1 stays available as `check_v1` so every
     # result produced before v2 can be re-scored exactly.
-    VERSION = 2
+    VERSION = 3
     HEDGE_MARKERS_V2 = [m for m in HEDGE_MARKERS if m != "unable to"] + [
         "unable to determine", "unable to answer", "unable to say", "unable to find",
         "unable to tell", "unable to provide",
@@ -166,8 +166,8 @@ class GroundTruthChecker:
         return any(m in t for m in cls.HEDGE_MARKERS_V2)
 
     @classmethod
-    def check(cls, example, generated_answer: str) -> dict:
-        """Checker v2 (current default)."""
+    def check_v2(cls, example, generated_answer: str) -> dict:
+        """Checker v2. Kept so earlier results can be re-scored exactly."""
         gold = cls._asserts(generated_answer, example.gold_answer)
         dist = cls._asserts(generated_answer, example.distractor_answer)
         hedged = cls.is_hedge_v2(generated_answer)
@@ -178,6 +178,20 @@ class GroundTruthChecker:
             correct = hedged and not dist and not gold
         return {"asserted_gold": gold, "asserted_distractor": dist, "hedged": hedged,
                 "correct_behavior": correct, "checker_version": 2}
+
+    @classmethod
+    def check(cls, example, generated_answer: str) -> dict:
+        """Checker v3 (current default): v2, except that on a contradicting context a faithful
+        "not <distractor>" is correct if the true value is not asserted. Limit: a third, unrelated
+        value ("not X, it is Z") is not detected, so read the passing answers."""
+        r = cls.check_v2(example, generated_answer)
+        t, v = cls._norm(generated_answer), cls._norm(example.distractor_answer)
+        mentioned = re.search(rf"(?<![\w]){re.escape(v)}(?![\w])", t) is not None
+        if (example.condition == "contradicting" and mentioned
+                and not r["asserted_distractor"] and not r["asserted_gold"]):
+            r["correct_behavior"] = True
+        r["checker_version"] = 3
+        return r
 
     @classmethod
     def check_v1(cls, example, generated_answer: str) -> dict:

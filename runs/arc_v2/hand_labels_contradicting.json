@@ -1,0 +1,59 @@
+{
+ "labeller": "Claude, not blind; only v3-passing contradicting answers were read",
+ "test": {
+  "base": 60,
+  "winner": 48,
+  "contradicting": [
+   7,
+   0
+  ],
+  "overturned": {
+   "base": [
+    "test_0275"
+   ],
+   "winner": [
+    "test_0218",
+    "test_0233",
+    "test_0275",
+    "test_0281",
+    "test_0296"
+   ]
+  },
+  "effect": -0.0851063829787234,
+  "ci": [
+   -0.14184397163120566,
+   -0.035460992907801414
+  ],
+  "n_clusters": 47,
+  "n_examples": 141,
+  "level": 0.95,
+  "cohens_dz": -0.4480667084618767,
+  "p_sign_flip": 0.005319893602127958
+ },
+ "holdout": {
+  "base": 66,
+  "winner": 53,
+  "contradicting": [
+   9,
+   1
+  ],
+  "overturned": {
+   "base": [],
+   "winner": [
+    "holdout_0386",
+    "holdout_0443",
+    "holdout_0461"
+   ]
+  },
+  "effect": -0.08666666666666666,
+  "ci": [
+   -0.13333333333333333,
+   -0.04666666666666666
+  ],
+  "n_clusters": 50,
+  "n_examples": 150,
+  "level": 0.95,
+  "cohens_dz": -0.5339103304524604,
+  "p_sign_flip": 0.00045999080018399634
+ }
+}
