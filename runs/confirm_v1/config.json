@@ -1,0 +1,25 @@
+{
+  "run": "confirm_v1",
+  "device": "xpu",
+  "note": "frozen arc_v2 winner on fresh facts",
+  "kind": "confirmatory",
+  "data": "data/confirm_v1.jsonl",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "dtype": "fp32",
+  "max_new_tokens": 128,
+  "batch_size": 96,
+  "limit": 0,
+  "alphas": [
+    -8,
+    -4,
+    4,
+    8
+  ],
+  "ks": [
+    32,
+    64
+  ],
+  "layer_mode": "single",
+  "seeds": 30,
+  "equiv_margin": 0.0
+}
