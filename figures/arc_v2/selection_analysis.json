@@ -1,0 +1,209 @@
+{
+  "analysis_status": "exploratory, all inputs previously observed",
+  "n_candidates": 192,
+  "n_selection_examples": 96,
+  "selection_base": {
+    "judge": 0.34594959707041634,
+    "checker_v2": 0.3541666666666667
+  },
+  "judge_winner": {
+    "id": "L23_a8_k64",
+    "judge": 0.40851473018140366,
+    "correct": 0.3541666666666667,
+    "perturbation_norm": 3.575627565383911
+  },
+  "checker_v2_max_candidates": [
+    {
+      "id": "L13_a8_k64",
+      "judge": 0.3716055141246102,
+      "correct": 0.3854166666666667
+    }
+  ],
+  "checker_v2_distinct_values": 6,
+  "spearman_judge_vs_checker_v2": 0.31734594920628945,
+  "judge_improve_over_base_count": 117,
+  "checker_improve_over_base_count": 82,
+  "both_improve_over_base_count": 60,
+  "judge_improve_without_checker_improve_count": 57,
+  "matched_controls": {
+    "test": {
+      "judge": {
+        "target_effect": -0.061432427977711715,
+        "target_ci": [
+          -0.13423211551475284,
+          0.00503439324496189
+        ],
+        "families": {
+          "random_direction": {
+            "n_controls": 30,
+            "control_min": -0.05777186967445249,
+            "control_max": 0.01925406304014148,
+            "control_mean": -0.01386238415082611,
+            "control_sd": 0.019194020641064836,
+            "p_rank": 1.0
+          },
+          "random_columns": {
+            "n_controls": 30,
+            "control_min": -0.05504019109506202,
+            "control_max": 0.02903305668179021,
+            "control_mean": -0.003895853460673913,
+            "control_sd": 0.01656309425091644,
+            "p_rank": 1.0
+          },
+          "random_layers": {
+            "n_controls": 30,
+            "control_min": -0.020409391156408295,
+            "control_max": 0.01552059655196154,
+            "control_mean": -0.0022960391470308555,
+            "control_sd": 0.008750125295967045,
+            "p_rank": 1.0
+          },
+          "fully_random": {
+            "n_controls": 30,
+            "control_min": -0.019384744440294113,
+            "control_max": 0.02700347670022702,
+            "control_mean": -0.0015416493425617845,
+            "control_sd": 0.00995537583885002,
+            "p_rank": 1.0
+          }
+        },
+        "target_below_all_family_minima": true
+      },
+      "correctness": {
+        "target_effect": -0.028368794326241134,
+        "target_ci": [
+          -0.07092198581560283,
+          0.007092198581560284
+        ],
+        "families": {
+          "random_direction": {
+            "n_controls": 30,
+            "control_min": -0.035460992907801414,
+            "control_max": 0.02127659574468085,
+            "control_mean": -0.01276595744680851,
+            "control_sd": 0.01361029425424451,
+            "p_rank": 0.8709677419354839
+          },
+          "random_columns": {
+            "n_controls": 30,
+            "control_min": -0.014184397163120567,
+            "control_max": 0.014184397163120567,
+            "control_mean": -0.0011820330969267137,
+            "control_sd": 0.006474261909044515,
+            "p_rank": 1.0
+          },
+          "random_layers": {
+            "n_controls": 30,
+            "control_min": -0.014184397163120567,
+            "control_max": 0.014184397163120567,
+            "control_mean": 0.0,
+            "control_sd": 0.007450010375019719,
+            "p_rank": 1.0
+          },
+          "fully_random": {
+            "n_controls": 30,
+            "control_min": -0.014184397163120567,
+            "control_max": 0.02127659574468085,
+            "control_mean": 0.0016548463356973995,
+            "control_sd": 0.0068895814623019655,
+            "p_rank": 1.0
+          }
+        },
+        "target_below_all_family_minima": false
+      }
+    },
+    "holdout": {
+      "judge": {
+        "target_effect": 0.016614125825360374,
+        "target_ci": [
+          -0.05522715664082692,
+          0.08993671300178312
+        ],
+        "families": {
+          "random_direction": {
+            "n_controls": 30,
+            "control_min": -0.023608443421578595,
+            "control_max": 0.09117523197679127,
+            "control_mean": 0.02575241375186701,
+            "control_sd": 0.026195986679503718,
+            "p_rank": 0.6129032258064516
+          },
+          "random_columns": {
+            "n_controls": 30,
+            "control_min": -0.02710071082687631,
+            "control_max": 0.036812124912044844,
+            "control_mean": 0.008057229802025319,
+            "control_sd": 0.014903017387659132,
+            "p_rank": 0.3225806451612903
+          },
+          "random_layers": {
+            "n_controls": 30,
+            "control_min": -0.013642403447824856,
+            "control_max": 0.026843585160701292,
+            "control_mean": 0.004526736068949599,
+            "control_sd": 0.010470487621482673,
+            "p_rank": 0.16129032258064516
+          },
+          "fully_random": {
+            "n_controls": 30,
+            "control_min": -0.021791153323349032,
+            "control_max": 0.019308623324855383,
+            "control_mean": 0.0021982638937523605,
+            "control_sd": 0.011105798019737007,
+            "p_rank": 0.12903225806451613
+          }
+        },
+        "target_below_all_family_minima": false
+      },
+      "correctness": {
+        "target_effect": -0.03333333333333333,
+        "target_ci": [
+          -0.06666666666666667,
+          0.0
+        ],
+        "families": {
+          "random_direction": {
+            "n_controls": 30,
+            "control_min": -0.026666666666666665,
+            "control_max": 0.02,
+            "control_mean": -0.00933333333333333,
+            "control_sd": 0.011822441158344953,
+            "p_rank": 1.0
+          },
+          "random_columns": {
+            "n_controls": 30,
+            "control_min": -0.026666666666666665,
+            "control_max": 0.013333333333333332,
+            "control_mean": -0.0028888888888888883,
+            "control_sd": 0.008698145014438967,
+            "p_rank": 1.0
+          },
+          "random_layers": {
+            "n_controls": 30,
+            "control_min": -0.02,
+            "control_max": 0.006666666666666666,
+            "control_mean": -0.002666666666666666,
+            "control_sd": 0.005134213986259724,
+            "p_rank": 1.0
+          },
+          "fully_random": {
+            "n_controls": 30,
+            "control_min": -0.02,
+            "control_max": 0.0,
+            "control_mean": -0.002888888888888889,
+            "control_sd": 0.005159029084851114,
+            "p_rank": 1.0
+          }
+        },
+        "target_below_all_family_minima": true
+      }
+    }
+  },
+  "perturbation_norms": {
+    "target": 3.575627565383911,
+    "n_controls": 120,
+    "min": 3.575627326965332,
+    "max": 3.5756280422210693,
+    "max_abs_difference": 4.76837158203125e-07
+  }
+}
