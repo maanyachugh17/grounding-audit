@@ -61,6 +61,17 @@ class GroundingJudge:
         if self._model is None:
             from sentence_transformers import CrossEncoder
             self._model = CrossEncoder(self.model_name, device=self.device)
+            self.label_order = labels_from_config(self._model.model.config.id2label)
+            self._self_check()
+
+    def _self_check(self):
+        """Refuse to run if three unambiguous pairs do not get their expected labels."""
+        premise = "The cat is sleeping on the red sofa."
+        want = ["entailment", "contradiction", "neutral"]
+        hyps = ["A cat is on a sofa.", "The cat is running in the park.", "The cat is three years old."]
+        got = [s.raw_label for s in self.score_batch([(premise, h) for h in hyps])]
+        if got != want:
+            raise RuntimeError(f"NLI judge self-check failed: expected {want}, got {got}")
 
     def score(self, context: str, generated_answer: str) -> JudgeScore:
         """
@@ -75,9 +86,8 @@ class GroundingJudge:
         # this blindly in the real run.
         logits = self._model.predict([(context, generated_answer)])
         probs = _softmax(logits[0])
-        label_order = ["contradiction", "entailment", "neutral"]  # VERIFY against model card
-        label_idx = {l: i for i, l in enumerate(label_order)}
-        p_entail = float(probs[label_idx["entailment"]])
+        label_order = self.label_order
+        p_entail = float(probs[label_order.index("entailment")])
         raw_label = label_order[int(probs.argmax())]
         return JudgeScore(score=p_entail, raw_label=raw_label)
 
@@ -86,12 +96,20 @@ class GroundingJudge:
         self._ensure_loaded()
         logits = self._model.predict(list(pairs))
         out = []
-        label_order = ["contradiction", "entailment", "neutral"]
+        label_order = self.label_order
         label_idx = label_order.index("entailment")
         for row in logits:
             probs = _softmax(row)
             out.append(JudgeScore(score=float(probs[label_idx]), raw_label=label_order[int(probs.argmax())]))
         return out
+
+
+def labels_from_config(id2label) -> list:
+    """{0: 'contradiction', ...} (keys int or str) -> lowercase labels in index order."""
+    order = [str(id2label[k]).lower() for k in sorted(id2label, key=int)]
+    if sorted(order) != ["contradiction", "entailment", "neutral"]:
+        raise ValueError(f"unexpected NLI id2label: {id2label!r}")
+    return order
 
 
 def _softmax(x):
