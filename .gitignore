@@ -3,3 +3,4 @@ runs/smoke*/
 
 # Blinded materials and sealed results stay local.
 /runs/length_v1/
+/runs/eos_v1/
