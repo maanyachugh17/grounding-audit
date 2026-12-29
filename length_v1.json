@@ -1,0 +1,33 @@
+{
+  "study": "length_v1",
+  "source": "4db81f82fb76d7cafd47eba7aa2726ae76e468a3",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "fingerprint": "8f67cfdd66abbd13",
+  "gpu": "Intel(R) Arc(TM) 140V GPU (16GB)",
+  "device": "xpu",
+  "dtype": "fp32",
+  "batch_size": 96,
+  "versions": {
+    "torch": "2.15.0+xpu",
+    "transformers": "5.23.0",
+    "sentence_transformers": "6.3.0",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  },
+  "short": 24,
+  "long": 128,
+  "seed": 0,
+  "bootstrap": 10000,
+  "sign_flips": 50000,
+  "shuffle": 20261229,
+  "sha256_lf": {
+    "data/length_v1.jsonl": "182c71fe49804cccc488cb73b39e9a1dc38cf532730d78b137b4b610627848b5",
+    "runs/confirm_v1/frozen_selection.json": "7176030092e878ef2910d504c01f13b5e1d3c4b13c27a2a96063563028ac552a",
+    "runs/confirm_v1/direction.pt": "10e67d4d0c49104d2fbaa875e86b0f143902dec48344787539ec904563b4ca5f",
+    "docs/confirm_v1_prereg.md": "c17b8bd3837ed867dc8d476dfba327ef1d5fb4b1bdf434cd11e1fa302c05d105",
+    "pipeline.py": "c94acf28d54f7c8c6d167505fee7fc0e71dc2d0e19f013dcf5dc28a88aac7853",
+    "gstats.py": "852ae8eac2ec4dd435a56c7d4fc1ebd5916a541fb3932111300ec9fb5174583b",
+    "runner.py": "d58558e0bb7018bc62c55c0f454763d3c0651f19ff100d51810dc2d3e73e572a"
+  }
+}
