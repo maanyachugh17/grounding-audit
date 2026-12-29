@@ -8,7 +8,7 @@ from length_v1 import ROOT, require, write, read
 from pipeline import build_prompt
 
 EOS = (151645, 151643)
-RUN = ROOT/'runs/eos_v1'
+RUN = ROOT/'runs/eos_v1_a1'
 MANIFEST = ROOT/'eos_v1_inputs.json'
 ARMS = ('reject','uncertain','support')
 
@@ -76,7 +76,7 @@ def analyze(rows,a,b):
 
 def frozen():
     head=L.git('rev-parse','HEAD')
-    require(head==L.git('rev-parse','refs/tags/prereg/eos_v1^{commit}') and
+    require(head==L.git('rev-parse','refs/tags/prereg/eos_v1_a1^{commit}') and
             not L.git('status','--porcelain'),'unregistered checkout')
     return head
 
@@ -88,7 +88,10 @@ def main():
     if run:
         head=frozen()
         require(not RUN.exists(),'existing run')
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
     model,tok,u,w=L.preflight()
+    model.set_attn_implementation('eager')
     cfg=model.generation_config
     require(tuple(cfg.eos_token_id)==EOS and cfg.repetition_penalty==1.1,'decoder mismatch')
     rows=inputs(tok)
@@ -106,6 +109,7 @@ def main():
     a=measure(model,rows)
     with runner.edit_session(model,[23]):
         L.apply(model,u,w,0)
+        require(runner.weights_fingerprint(model)==L.CFG['fingerprint'],'zero weight mismatch')
         require(measure(model,rows)==a,'zero mismatch')
     with runner.edit_session(model,[23]):
         L.apply(model,u,w,8)

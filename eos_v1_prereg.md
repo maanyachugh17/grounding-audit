@@ -1,5 +1,11 @@
 # Does the frozen edit reduce stopping probability after a correct rejection?
 
+## Technical amendment A1 before any edited measurements
+
+The initial attempt at commit 219ec9e79530c3fd842f6c813a5ce67a23874d3e started on 2026-12-29 at 08:09:40 UTC and aborted at exact baseline versus alpha-zero metric equality. Only start.json was written. The size and source of the mismatch are unknown. The original attempt stays in runs/eos_v1. No active edit measurements were made or outcomes inspected.
+
+For a single technical retry, use PyTorch deterministic algorithms, one CPU intra-op thread and eager attention for all states, with an additional fingerprint check at alpha zero. These settings passed two exact comparisons on 16 synthetic sequences. Retain exact score equality, original XPU, FP32, all prefixes, estimands and decision rules. Use the new annotated tag prereg/eos_v1_a1 and exclusive directory runs/eos_v1_a1 in place of the original execution locations below. Publish this amendment before restarting. The original tag is unchanged.
+
 ## Registration and scope
 
 Local prospective registration for the EOS measurement on branch `research/eos_v1`, annotated tag `prereg/eos_v1`, parent `e9b206b51943aceb6e8a5a8d7c5882026ef307e9`. The commit freezes inputs, code, tests and inference. This local tag has no independent timestamp certification.
