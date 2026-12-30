@@ -1,0 +1,103 @@
+{
+  "locked_sha": "1b95058357795faf01bb1a8c18c14da44ee8b4d35b0a36edc02ca36ef332e8a5",
+  "commit": "e9b206b51943aceb6e8a5a8d7c5882026ef307e9",
+  "results": {
+    "short": {
+      "base": 0.4351851851851852,
+      "winner": 0.3726851851851852,
+      "effect": -0.0625,
+      "ci": [
+        -0.08796296296296295,
+        -0.039351851851851846
+      ],
+      "n_clusters": 144,
+      "n_examples": 432,
+      "level": 0.95,
+      "p_sign_flip": 1.999960000799984e-05,
+      "losses": 28,
+      "gains": 1,
+      "mean_words": {
+        "base": 10.539351851851851,
+        "winner": 14.087962962962964
+      },
+      "condition_effects": {
+        "contradicting": -0.14583333333333334,
+        "insufficient": -0.020833333333333332,
+        "supporting": -0.020833333333333332
+      }
+    },
+    "long": {
+      "base": 0.44212962962962965,
+      "winner": 0.3449074074074074,
+      "effect": -0.09722222222222222,
+      "ci": [
+        -0.125,
+        -0.06944444444444445
+      ],
+      "n_clusters": 144,
+      "n_examples": 432,
+      "level": 0.95,
+      "p_sign_flip": 1.999960000799984e-05,
+      "losses": 43,
+      "gains": 1,
+      "mean_words": {
+        "base": 10.715277777777779,
+        "winner": 30.73611111111111
+      },
+      "condition_effects": {
+        "contradicting": -0.2569444444444444,
+        "insufficient": -0.020833333333333332,
+        "supporting": -0.013888888888888888
+      }
+    },
+    "matched": {
+      "base": 0.4027777777777778,
+      "winner": 0.33564814814814814,
+      "effect": -0.06712962962962962,
+      "ci": [
+        -0.10185185185185185,
+        -0.03472222222222222
+      ],
+      "n_clusters": 144,
+      "n_examples": 432,
+      "level": 0.95,
+      "p_sign_flip": 0.0002999940001199976,
+      "losses": 42,
+      "gains": 13,
+      "mean_words": {
+        "base": 10.386574074074074,
+        "winner": 10.386574074074074
+      },
+      "condition_effects": {
+        "contradicting": -0.11805555555555555,
+        "insufficient": -0.020833333333333332,
+        "supporting": -0.0625
+      }
+    },
+    "short_minus_long_delta": {
+      "effect": 0.034722222222222224,
+      "ci": [
+        0.016203703703703703,
+        0.053240740740740734
+      ],
+      "n_clusters": 144,
+      "n_examples": 432,
+      "level": 0.95,
+      "p_sign_flip": 0.0008399832003359933,
+      "long_delta": -0.09722222222222222,
+      "short_delta": -0.0625
+    },
+    "truncation": {
+      "base": {
+        "over_24": 16,
+        "reached_128": 0,
+        "shortened_for_matching": 38
+      },
+      "winner": {
+        "over_24": 196,
+        "reached_128": 14,
+        "shortened_for_matching": 245
+      }
+    }
+  }
+}

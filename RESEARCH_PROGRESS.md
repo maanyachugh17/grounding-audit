@@ -1,5 +1,11 @@
 # RESEARCH_PROGRESS
 
+**[Current ICML collaborator brief](ICML_HANDOFF.md)** · December 29, 2026. Both checkpoints completed controls_v1 generation. Review adjudication is paused with 70 differences. No control scores are available. See the [review deviation](reports/controls_v1_review_deviation.md).
+
+The selected edit reduced reviewed correctness on new facts. Baseline stopping partially recovered correctness on two Qwen checkpoints. The EOS joint replication failed and prefix superiority was inconclusive. [Completed results and notes](reports/) document these findings.
+
+## Historical planning log (superseded status)
+
 Living log for the `grounding-audit` + `playing-with-weights` project. Central question: do
 activation-guided sparse weight edits produce genuine behavioural improvement beyond random
 perturbations, and do proxy-metric gains translate into correctness? Last updated: see git log.

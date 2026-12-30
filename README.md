@@ -1,5 +1,7 @@
 # grounding_audit
 
+**[Current ICML collaborator brief](ICML_HANDOFF.md)** · December 29, 2026. Both checkpoints completed controls_v1 generation. Review adjudication is paused with 70 differences. No control scores are available. See the [review deviation](reports/controls_v1_review_deviation.md).
+
 **Does weight editing for grounding actually reduce hallucination, or does
 it just game the judge?** — a Scalpel-and-Brush-style audit applied to the
 grounding/hallucination setting, reusing the `loop_edit` edit mechanism

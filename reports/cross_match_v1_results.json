@@ -1,0 +1,84 @@
+{
+  "commit": "d9b0ed6a9203b7d3d82e15517d6a33ae1ae6eddf",
+  "locked_sha": "310d20f43493ceaa4ce921a78d5aa15f1878e24bea64ae8bf64ab4681132a517",
+  "results": {
+    "n": 429,
+    "edit": 0.6386946386946387,
+    "rescue": 0.675990675990676,
+    "mean_matched_tokens": 45.3986013986014,
+    "generic": {
+      "expected_accuracy": 0.6134104219227158,
+      "rescue_minus_control": 0.06258025406796011,
+      "control_minus_edit": -0.02528421677192283,
+      "expected_gains": 36.92136006063372,
+      "expected_losses": 10.07443106547882,
+      "draws": 50000,
+      "at_least_rescue": 0,
+      "upper_tail": 1.999960000799984e-05,
+      "reference_accuracy_percentiles": [
+        0.5967365967365967,
+        0.6130536130536131,
+        0.6293706293706294
+      ],
+      "fixed_length_count": 37,
+      "expected_shortened": 304.00033212868374,
+      "by_condition": {
+        "contradicting": {
+          "edit": 0.2746478873239437,
+          "rescue": 0.2887323943661972,
+          "control": 0.26979905619847167,
+          "rescue_minus_control": 0.018933338167725525
+        },
+        "insufficient": {
+          "edit": 0.6388888888888888,
+          "rescue": 0.7361111111111112,
+          "control": 0.729757876856033,
+          "rescue_minus_control": 0.0063532342550780925
+        },
+        "supporting": {
+          "edit": 1.0,
+          "rescue": 1.0,
+          "control": 0.8374578374642894,
+          "rescue_minus_control": 0.16254216253571066
+        }
+      }
+    },
+    "same_subset": {
+      "expected_accuracy": 0.6490576312789578,
+      "rescue_minus_control": 0.026933044711718184,
+      "control_minus_edit": 0.010362992584319117,
+      "expected_gains": 13.13611412044888,
+      "expected_losses": 1.5818379391217812,
+      "draws": 50000,
+      "at_least_rescue": 0,
+      "upper_tail": 1.999960000799984e-05,
+      "reference_accuracy_percentiles": [
+        0.6386946386946387,
+        0.6480186480186481,
+        0.6596736596736597
+      ],
+      "fixed_length_count": 324,
+      "expected_shortened": 112.0,
+      "by_condition": {
+        "contradicting": {
+          "edit": 0.2746478873239437,
+          "rescue": 0.2887323943661972,
+          "control": 0.26172228799405034,
+          "rescue_minus_control": 0.02701010637214679
+        },
+        "insufficient": {
+          "edit": 0.6388888888888888,
+          "rescue": 0.7361111111111112,
+          "control": 0.7187183655403017,
+          "rescue_minus_control": 0.017392745570809318
+        },
+        "supporting": {
+          "edit": 1.0,
+          "rescue": 1.0,
+          "control": 0.9635364635364635,
+          "rescue_minus_control": 0.03646353646353646
+        }
+      }
+    }
+  }
+}

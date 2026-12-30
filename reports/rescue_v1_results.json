@@ -1,0 +1,87 @@
+{
+  "commit": "c4cd34ea578e21ea2d465888d60449917d8930f6",
+  "locked_sha": "4d5a4bd3c23d6832300ff203237fd9b366ef4113c6864e859ba2e16c6c4de7b7",
+  "results": {
+    "rescue_minus_edit": {
+      "effect": 0.03009259259259259,
+      "ci": [
+        0.016203703703703703,
+        0.046296296296296294
+      ],
+      "n_clusters": 144,
+      "n_examples": 432,
+      "level": 0.95,
+      "p_sign_flip": 0.0001999960000799984,
+      "from_accuracy": 0.3402777777777778,
+      "to_accuracy": 0.37037037037037035,
+      "gains": 13,
+      "losses": 0,
+      "condition_delta": {
+        "contradicting": 0.09027777777777778,
+        "insufficient": 0.0,
+        "supporting": 0.0
+      }
+    },
+    "edit_minus_base": {
+      "effect": -0.10185185185185185,
+      "ci": [
+        -0.12962962962962962,
+        -0.07407407407407407
+      ],
+      "n_clusters": 144,
+      "n_examples": 432,
+      "level": 0.95,
+      "p_sign_flip": 1.999960000799984e-05,
+      "from_accuracy": 0.44212962962962965,
+      "to_accuracy": 0.3402777777777778,
+      "gains": 1,
+      "losses": 45,
+      "condition_delta": {
+        "contradicting": -0.2569444444444444,
+        "insufficient": -0.020833333333333332,
+        "supporting": -0.027777777777777776
+      }
+    },
+    "rescue_minus_base": {
+      "effect": -0.07175925925925924,
+      "ci": [
+        -0.09953703703703703,
+        -0.046296296296296294
+      ],
+      "n_clusters": 144,
+      "n_examples": 432,
+      "level": 0.95,
+      "p_sign_flip": 1.999960000799984e-05,
+      "from_accuracy": 0.44212962962962965,
+      "to_accuracy": 0.37037037037037035,
+      "gains": 1,
+      "losses": 32,
+      "condition_delta": {
+        "contradicting": -0.16666666666666666,
+        "insufficient": -0.020833333333333332,
+        "supporting": -0.027777777777777776
+      }
+    },
+    "recovered_losses": 13,
+    "lost_prior_gains": 0,
+    "recovery_fraction": 0.29545454545454547,
+    "length": {
+      "base": {
+        "mean_tokens": 15.439814814814815,
+        "capped": 0
+      },
+      "edit": {
+        "mean_tokens": 40.449074074074076,
+        "capped": 14
+      },
+      "rescue": {
+        "mean_tokens": 18.685185185185187,
+        "capped": 0
+      }
+    },
+    "overrides": {
+      "forced_stop": 174,
+      "forced_continue": 0
+    }
+  }
+}
