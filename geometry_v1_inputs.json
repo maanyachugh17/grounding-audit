@@ -1,0 +1,90 @@
+{
+  "models": {
+    "q25": {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "stop": [
+        151645,
+        151643
+      ],
+      "pad": 151643,
+      "fingerprint": "8f67cfdd66abbd13",
+      "shape": [
+        896,
+        4864
+      ],
+      "inputs": "5d4aa8ec8181652d45d66dc7ee0c73fd5a625c35190a380089690240da8866db"
+    },
+    "q35": {
+      "model": "Qwen/Qwen3.5-0.8B",
+      "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+      "stop": [
+        248046,
+        248044
+      ],
+      "pad": 248044,
+      "fingerprint": "95b8d181f95b3d9b",
+      "shape": [
+        1024,
+        3584
+      ],
+      "inputs": "11b8ec35b184fb9f20bb520a7a8372df6db2a05a152d623a71a3edaffc2c8e0c"
+    },
+    "smol": {
+      "model": "HuggingFaceTB/SmolLM2-360M-Instruct",
+      "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+      "stop": [
+        2,
+        0
+      ],
+      "pad": 2,
+      "fingerprint": "fe5f214635a19e4d",
+      "shape": [
+        960,
+        2560
+      ],
+      "inputs": "397d38c9ebdf06eb10b7fa80f5f0c00c89b3726e3d42bbf8b243fb041311a598"
+    },
+    "liquid": {
+      "model": "LiquidAI/LFM2-350M",
+      "revision": "f37d3f5c8c5484bc01dad379a595cf4c68c4e70e",
+      "stop": [
+        7
+      ],
+      "pad": 0,
+      "fingerprint": "cfe4a237287309b2",
+      "shape": [
+        1024,
+        4608
+      ],
+      "inputs": "3225ee7f02a5d7bfe1aa34f5b1f7393c6df8f64f4348f9c75fefec48e812ecdc"
+    },
+    "tiny": {
+      "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+      "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+      "stop": [
+        2
+      ],
+      "pad": 2,
+      "fingerprint": "f49a7c95b7a31d30",
+      "shape": [
+        2048,
+        5632
+      ],
+      "inputs": "be7ba89ab8aff190a1a8c7c46a7a9f1ddae318e9e21256e2e67c31d51987a514"
+    }
+  },
+  "panels": {
+    "direction": "3c04b1ff68963f9001d6ed35dd7d0d83469539dd739f03634a0f79191efee11c",
+    "fit": "16b8b19ec6164f2208bc0e9d954da6fc535239138e18d9b4eb0723ca67d806cd",
+    "test": "1dbfaf44e4ee0b8dea2ea1216476bf499937c734481c395ef141140a806ed16f"
+  },
+  "versions": {
+    "torch": "2.15.0+xpu",
+    "transformers": "5.23.0",
+    "sentence_transformers": "6.3.0",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  },
+  "gpu": "Intel(R) Arc(TM) 140V GPU (16GB)"
+}
