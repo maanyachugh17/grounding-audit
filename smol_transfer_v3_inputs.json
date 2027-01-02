@@ -1,0 +1,46 @@
+{
+  "parent": "2b30b39373b8213a6321513e2fac0ec04abec73d",
+  "seal": "1ce57816fdcbc250c808820133fea45d9c3c5a569911ab5d36a56d0d275f3de5",
+  "forecast": {
+    "winner": "L26_a8_k32",
+    "n_candidates": 192,
+    "n_prompts": 96,
+    "judge_delta": 0.16337609217674656,
+    "adjusted_delta": 0.08125387978429487,
+    "removed": 8,
+    "length_ratio": 1.066750629722922,
+    "adjusted_rule": "deploy",
+    "length_rule": "deploy"
+  },
+  "fp": "fe5f214635a19e4d",
+  "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+  "versions": {
+    "torch": "2.15.0+xpu",
+    "transformers": "5.23.0",
+    "sentence_transformers": "6.3.0",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  },
+  "validation": {
+    "challenge": {
+      "total": 1168,
+      "positive": 304,
+      "errors": 0
+    },
+    "pooled_rows": 192,
+    "forms": 17,
+    "counts": {
+      "support_1": 64,
+      "missing_0": 64,
+      "negated_1": 52,
+      "negated_0": 12
+    },
+    "errors": 0,
+    "pool_digest": "eca864d1541099d6bc76798d0d27a4727c7b01d74f0681a7433a5a38c9321613",
+    "design_digest": "9d7144262d0e6c5b74f6c27d35ad82bc068c42db6a2fa9b77ba6564838cdde76"
+  },
+  "n": 768,
+  "panel": "dc0cbaff2b69ebc412b7bc601c18118e43e2f9564f395f88cd333f1e518891a8",
+  "tokens": "e0f57000063f12c3ea5a62cdef8a3daf0941252286b8c2aa4907cfcf1cbbf246",
+  "scorer": "d0f67b16cd145705cf34eba38ff8f99206a76f37103e9d0f04b5dd4facc35c54"
+}
