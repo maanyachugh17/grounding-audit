@@ -1,0 +1,26 @@
+{
+  "dev": "1b8f9a6b0a0a4046baf645792625c9fc9ca063d94bd68e4b4fa1c4739bdeeede",
+  "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+  "judge": "6c749ce3425cd33b46d187e45b92bbf96ee12ec7",
+  "st": "6.3.0",
+  "versions": {
+    "torch": "2.15.0+xpu",
+    "transformers": "5.23.0",
+    "sentence_transformers": "6.3.0",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  },
+  "grid": "0da49b224c1b2eebb5566d6c08d3be3d43aa1fa7c333acb5d6d05d2a4dfdbf38",
+  "panels": [
+    {
+      "n": 96,
+      "rows": "e5873696add1e51834d858beaa8e4c8dad67cdc6e1b4669f60c0448ece7e7395",
+      "tokens": "fc4204ebed407ea62a03a0c702bb052e5262dc466b9d7af20976f78c3c1972c0"
+    },
+    {
+      "n": 768,
+      "rows": "5349bd1f83208262b725e984f2891d00283b24a5c4a7411b67357a45ba72395b",
+      "tokens": "c01220ca7da538ae4f1fcd90b9e8790ff98ac48abd3029862d5cc9c497c615ac"
+    }
+  ]
+}
