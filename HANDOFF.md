@@ -4,6 +4,8 @@ Updated 2027-01-02. This replaces the paper status in `ICML_HANDOFF.md`. That fi
 
 **Stop here if you will settle the `controls_v1` disagreements.** Don't open `workshop_paper/` or read further until those labels are locked. It discusses how the same edits behave on the same 432 prompts. Any other agent can read on, but must not open `controls_v1` outputs, reviews, calibration values or mappings on any branch. `first_v1_prereg.md` also seems to mention a `controls_v1` outcome, so avoid it while blinded.
 
+**This repository needs to be made private.** It is public now, so anyone can read the draft and review notes of a double-blind submission. Only the owner can change this. Ask the owner to do it under Settings, General, Danger Zone, Change visibility, and check that collaborators still have access afterwards. Until then, add nothing that shouldn't be public.
+
 ## Goal
 
 An acceptable submission to SciEval, an ICLR 2027 workshop, by February 1, 2027. It needs 4 to 8 pages of main text, double-blind. The longer ICML draft is separate, and its deadline is January 22, 2027.
@@ -36,20 +38,21 @@ New since December 29: answers recreated for Studies 1, 2 and 6, which match eve
 
 ## Next steps
 
-1. **Already being done, so don't start a second copy:** the whole choice repeated on Qwen3.5-0.8B, with 192 edits, each judge's pick, and a test on facts new to that model. The plan and result go in `workshop_paper/search2/`.
-2. Settle the 70 `controls_v1` disagreements and lock the labels. Then the held-back answer files can be added (`workshop_paper/README.md` lists them).
-3. Confirm the original search size. The frozen file says 192, while `ICML_HANDOFF.md` says 1,440, which looks like the random-search pool.
-4. Find the original random-search files. Those numbers came from pasted text.
-5. Give the exact versions of the two AI reviewers used in the registered studies.
-6. Say what happened in `first_v1`, `smol_first_v1`, `strength_v1`, `geometry_v1` and the Qwen3-0.6B run. The papers mention them only as registered without results.
-7. Authors only: the LLM Usage section, which is empty and can cause a desk rejection, and OpenReview profiles.
+1. **Ask the owner to make the repository private**, as described at the top. Done when `gh repo view --json visibility` says `PRIVATE`.
+2. **Already being done, so don't start a second copy:** the whole choice repeated on Qwen3.5-0.8B, with 192 edits, each judge's pick, and a test on facts new to that model. The plan and result go in `workshop_paper/search2/`.
+3. Settle the 70 `controls_v1` disagreements and lock the labels. Then the held-back answer files can be added (`workshop_paper/README.md` lists them).
+4. Confirm the original search size. The frozen file says 192, while `ICML_HANDOFF.md` says 1,440, which looks like the random-search pool.
+5. Find the original random-search files. Those numbers came from pasted text.
+6. Give the exact versions of the two AI reviewers used in the registered studies.
+7. Say what happened in `first_v1`, `smol_first_v1`, `strength_v1`, `geometry_v1` and the Qwen3-0.6B run. The papers mention them only as registered without results.
+8. Authors only: the LLM Usage section, which is empty and can cause a desk rejection, and OpenReview profiles.
 
 ## Rules to keep
 
 - Edit the papers in Overleaf. `workshop_paper/paper/` is a copy. Pull first and never force push.
 - Every number comes from a file, with its interval and sample size. Label each result preregistered, exploratory or descriptive, and don't pool studies that share facts.
 - Plain prose: few colons, no labels opening paragraphs, numbers in tables. `PROSE_NOTES.md` has the reasons.
-- This repository is public, so keep names, emails and blinded material out of new files.
+- Keep names, emails and blinded material out of new files, even once the repository is private.
 
 ## Where things are
 
