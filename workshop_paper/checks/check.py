@@ -1,6 +1,6 @@
 import json,re,subprocess,sys
 import os; S=os.environ['S']+'/'
-W=os.environ['W']
+W=os.environ['W']+'/'
 G=W+'grounding-audit/'; C=S+'companion/pww'
 MM='origin/research/metric-mechanism'; CB='origin/claude/zen-gates-8bvgpk'
 def show(repo,ref): return subprocess.run(['git','-C',repo,'show',ref],capture_output=True,text=True,check=True).stdout
