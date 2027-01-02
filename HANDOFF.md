@@ -39,7 +39,7 @@ New since December 29: answers recreated for Studies 1, 2 and 6, which match eve
 ## Next steps
 
 1. **Ask the owner to make the repository private**, as described at the top. Done when `gh repo view --json visibility` says `PRIVATE`.
-2. **Already being done, so don't start a second copy:** the whole choice repeated on Qwen3.5-0.8B, with 192 edits, each judge's pick, and a test on facts new to that model. The plan and result go in `workshop_paper/search2/`.
+2. **Started on the other side and paused on January 2 at 36 of 192 edits, so don't start a second copy:** the whole choice repeated on Qwen3.5-0.8B, with 192 edits, each judge's pick, and a test on facts new to that model. The plan and result go in `workshop_paper/search2/`.
 3. Settle the 70 `controls_v1` disagreements and lock the labels. Then the held-back answer files can be added (`workshop_paper/README.md` lists them).
 4. Confirm the original search size. The frozen file says 192, while `ICML_HANDOFF.md` says 1,440, which looks like the random-search pool.
 5. Find the original random-search files. Those numbers came from pasted text.
