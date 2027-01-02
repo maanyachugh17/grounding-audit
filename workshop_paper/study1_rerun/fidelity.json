@@ -1,0 +1,116 @@
+[
+ {
+  "name": "distinct pairs",
+  "rerun": 549,
+  "published": 549,
+  "tolerance": 0
+ },
+ {
+  "name": "words base",
+  "rerun": 8.929487179487179,
+  "published": 8.929487179487179,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "words winner",
+  "rerun": 36.083333333333336,
+  "published": 36.083333333333336,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "checker_v3 base",
+  "rerun": 0.38461538461538464,
+  "published": 0.38461538461538464,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "checker_v3 winner",
+  "rerun": 0.40064102564102566,
+  "published": 0.40064102564102566,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "judge base",
+  "rerun": 0.39193861884320175,
+  "published": 0.3919386424250757,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "judge winner",
+  "rerun": 0.3760551744021626,
+  "published": 0.3760554825062543,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "checker_v3 change test supporting",
+  "rerun": 0.0,
+  "published": 0.0,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "judge change test supporting",
+  "rerun": -0.09787923399108717,
+  "published": -0.0978791809764331,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "checker_v3 change test insufficient",
+  "rerun": 0.17307692307692307,
+  "published": 0.17307692307692307,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "judge change test insufficient",
+  "rerun": 0.1077531133873073,
+  "published": 0.107753725094105,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "checker_v3 change test contradicting",
+  "rerun": -0.038461538461538464,
+  "published": -0.038461538461538464,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "judge change test contradicting",
+  "rerun": -0.06160038353774538,
+  "published": -0.06160028227289656,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "checker_v3 change holdout supporting",
+  "rerun": 0.0,
+  "published": 0.0,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "judge change holdout supporting",
+  "rerun": -0.1929210159018047,
+  "published": -0.19292082706009855,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "checker_v3 change holdout insufficient",
+  "rerun": 0.057692307692307696,
+  "published": 0.057692307692307696,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "judge change holdout insufficient",
+  "rerun": 0.09907081081498229,
+  "published": 0.09907124341634127,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "checker_v3 change holdout contradicting",
+  "rerun": -0.09615384615384616,
+  "published": -0.09615384615384616,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "judge change holdout contradicting",
+  "rerun": 0.05027604258211257,
+  "published": 0.05027636228605364,
+  "tolerance": 0.0001
+ }
+]

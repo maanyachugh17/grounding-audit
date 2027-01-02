@@ -1,0 +1,121 @@
+% Generated from the committed result files of Studies 1, 3, 5, 6 and 7.
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage[scaled=.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{20242C}
+\definecolor{gry}{HTML}{6A707B}
+\definecolor{mid}{HTML}{A9AEB8}
+\definecolor{hair}{HTML}{DADDE3}
+\definecolor{wash}{HTML}{F4F5F8}
+\definecolor{acc}{HTML}{3347C4}
+\definecolor{tint}{HTML}{DCE1F8}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  every node/.style={font=\fontsize{7.6}{9}\selectfont,text=ink,inner sep=1pt},
+  s/.style={font=\fontsize{6.8}{8}\selectfont},
+  g/.style={font=\fontsize{6.8}{8}\selectfont,text=gry},
+  t/.style={font=\fontsize{8.2}{9.5}\selectfont\bfseries,anchor=base west}]
+\node[t] at (0.000,3.780) {A\enspace Automated scores miss the loss};
+\path[draw=hair,line width=.45pt] (2.369,0.000)--(2.369,3.300);
+\node[g,anchor=north] at (2.369,-0.100) {\textminus{}10};
+\path[draw=hair,line width=.45pt] (3.166,0.000)--(3.166,3.300);
+\node[g,anchor=north] at (3.166,-0.100) {\textminus{}5};
+\path[draw=ink,line width=.5pt] (3.964,0.000)--(3.964,3.300);
+\node[g,anchor=north] at (3.964,-0.100) {0};
+\path[draw=hair,line width=.45pt] (4.761,0.000)--(4.761,3.300);
+\node[g,anchor=north] at (4.761,-0.100) {+5};
+\node[g,anchor=base] at (3.525,-0.620) {edited \textminus{} unedited, points};
+\node[anchor=base west] at (0.000,2.790) {judge};
+\node[g,anchor=base west] at (0.000,2.470) {automated};
+\path[draw=gry,line width=1.1pt] (3.033,2.750)--(4.368,2.750);
+\fill[gry] (3.710,2.75) circle (.105);
+\node[s,anchor=south,fill=white] at (3.710,2.900) {\textminus{}1.59};
+\node[anchor=base west] at (0.000,1.740) {checker v3};
+\node[g,anchor=base west] at (0.000,1.420) {automated};
+\path[draw=gry,line width=1.1pt] (3.657,1.700)--(4.781,1.700);
+\fill[gry] (4.219,1.7) circle (.105);
+\node[s,anchor=south,fill=white] at (4.219,1.850) {+1.60};
+\node[anchor=base west] at (0.000,0.660) {\textbf{correctness}};
+\node[g,anchor=base west] at (0.000,0.340) {reviewed answers};
+\path[draw=acc,line width=1.1pt] (2.328,0.620)--(3.452,0.620);
+\fill[acc] (2.890,0.62) circle (.105);
+\node[s,anchor=south,fill=white,text=acc,font=\fontsize{7.6}{9}\selectfont\bfseries] at (2.890,0.770) {\textminus{}6.73};
+\node[t] at (5.750,3.780) {B\enspace Stopping after fixed text};
+\path[draw=ink,line width=.5pt] (7.500,0.000)--(7.500,3.300);
+\node[g,anchor=north] at (7.500,-0.100) {0};
+\path[draw=hair,line width=.45pt] (9.175,0.000)--(9.175,3.300);
+\node[g,anchor=north] at (9.175,-0.100) {50};
+\path[draw=hair,line width=.45pt] (10.850,0.000)--(10.850,3.300);
+\node[g,anchor=north] at (10.850,-0.100) {100};
+\node[g,anchor=base] at (9.175,-0.620) {chance the next token ends the answer, \%};
+\node[g,anchor=west] at (5.750,3.120) {Qwen2.5-0.5B};
+\node[anchor=west] at (5.870,2.760) {rejection};
+\path[draw=acc,line width=1.8pt,opacity=.45] (9.730,2.760)--(8.016,2.760);
+\path[fill=white,draw=ink,line width=.85pt] (9.730,2.760) circle (0.095);
+\fill[acc] (8.016,2.760) circle (0.105);
+\node[anchor=west] at (5.870,2.400) {uncertainty};
+\path[draw=acc,line width=1.8pt,opacity=.45] (9.616,2.400)--(7.966,2.400);
+\path[fill=white,draw=ink,line width=.85pt] (9.616,2.400) circle (0.095);
+\fill[acc] (7.966,2.400) circle (0.105);
+\node[anchor=west] at (5.870,2.040) {supported};
+\path[draw=acc,line width=1.8pt,opacity=.45] (10.677,2.040)--(9.455,2.040);
+\path[fill=white,draw=ink,line width=.85pt] (10.677,2.040) circle (0.095);
+\fill[acc] (9.455,2.040) circle (0.105);
+\node[g,anchor=west] at (5.750,1.420) {Qwen3.5-0.8B};
+\node[anchor=west] at (5.870,1.060) {rejection};
+\path[draw=acc,line width=1.8pt,opacity=.45] (8.808,1.060)--(8.870,1.060);
+\path[fill=white,draw=ink,line width=.85pt] (8.808,1.060) circle (0.095);
+\fill[acc] (8.870,1.060) circle (0.105);
+\node[s,anchor=west,fill=white] at (9.040,1.060) {+1.86, \textbf{reversed}};
+\node[anchor=west] at (5.870,0.700) {uncertainty};
+\path[draw=acc,line width=1.8pt,opacity=.45] (7.859,0.700)--(7.563,0.700);
+\path[fill=white,draw=ink,line width=.85pt] (7.859,0.700) circle (0.095);
+\fill[acc] (7.563,0.700) circle (0.105);
+\node[anchor=west] at (5.870,0.340) {supported};
+\path[draw=acc,line width=1.8pt,opacity=.45] (10.670,0.340)--(10.532,0.340);
+\path[fill=white,draw=ink,line width=.85pt] (10.670,0.340) circle (0.095);
+\fill[acc] (10.532,0.340) circle (0.105);
+\node[t] at (11.750,3.780) {C\enspace Rescue against random cuts};
+\path[draw=ink,line width=.5pt] (13.550,0.000)--(13.550,3.300);
+\node[g,anchor=north] at (13.550,-0.100) {0};
+\path[draw=hair,line width=.45pt] (15.250,0.000)--(15.250,3.300);
+\node[g,anchor=north] at (15.250,-0.100) {50};
+\path[draw=hair,line width=.45pt] (16.950,0.000)--(16.950,3.300);
+\node[g,anchor=north] at (16.950,-0.100) {100};
+\node[g,anchor=base] at (15.250,-0.620) {correct answers, \%};
+\node[g,anchor=west] at (11.750,3.120) {Qwen2.5-0.5B};
+\node[anchor=west] at (11.870,2.700) {negated};
+\path[draw=hair,line width=1.8pt] (13.597,2.700)--(13.904,2.700);
+\fill[acc] (13.597,2.850) circle (0.105);
+\fill[gry] (13.754,2.615) rectangle (13.924,2.785);
+\fill[white] (13.904,2.550) circle (0.105);\fill[acc] (13.904,2.445) arc (-90:90:0.105)--cycle;\draw[ink,line width=.75pt] (13.904,2.550) circle (0.105);
+\node[anchor=west] at (11.870,2.150) {supporting};
+\path[draw=hair,line width=1.8pt] (15.852,2.150)--(16.832,2.150);
+\fill[acc] (16.832,2.300) circle (0.105);
+\fill[gry] (15.767,2.065) rectangle (15.937,2.235);
+\fill[white] (16.832,2.000) circle (0.105);\fill[acc] (16.832,1.895) arc (-90:90:0.105)--cycle;\draw[ink,line width=.75pt] (16.832,2.000) circle (0.105);
+\node[g,anchor=west] at (11.750,1.420) {Qwen3.5-0.8B};
+\node[anchor=west] at (11.870,1.000) {insufficient};
+\path[draw=hair,line width=1.8pt] (15.722,1.000)--(16.053,1.000);
+\fill[acc] (15.722,1.150) circle (0.105);
+\fill[gry] (15.946,0.915) rectangle (16.116,1.085);
+\fill[white] (16.053,0.850) circle (0.105);\fill[acc] (16.053,0.745) arc (-90:90:0.105)--cycle;\draw[ink,line width=.75pt] (16.053,0.850) circle (0.105);
+\node[anchor=west] at (11.870,0.450) {supporting};
+\path[draw=hair,line width=1.8pt] (16.397,0.450)--(16.950,0.450);
+\fill[acc] (16.950,0.600) circle (0.105);
+\fill[gry] (16.312,0.365) rectangle (16.482,0.535);
+\fill[white] (16.950,0.300) circle (0.105);\fill[acc] (16.950,0.195) arc (-90:90:0.105)--cycle;\draw[ink,line width=.75pt] (16.950,0.300) circle (0.105);
+\path[fill=white,draw=ink,line width=.85pt] (4.700,-1.080) circle (0.095);
+\node[anchor=west] at (4.880,-1.080) {unedited};
+\fill[acc] (6.750,-1.080) circle (0.105);
+\node[anchor=west] at (6.930,-1.080) {edited};
+\fill[white] (8.500,-1.080) circle (0.105);\fill[acc] (8.500,-1.185) arc (-90:90:0.105)--cycle;\draw[ink,line width=.75pt] (8.500,-1.080) circle (0.105);
+\node[anchor=west] at (8.680,-1.080) {rescued};
+\fill[gry] (10.265,-1.165) rectangle (10.435,-0.995);
+\node[anchor=west] at (10.530,-1.080) {random cut (expected)};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,78 @@
+% Generated from reports/confirm_v1_primary_result.json and reports/length_v1_results.json, and the scores of the regenerated Study 2 answers.
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage[scaled=.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{20242C}
+\definecolor{gry}{HTML}{6A707B}
+\definecolor{mid}{HTML}{A9AEB8}
+\definecolor{hair}{HTML}{DADDE3}
+\definecolor{wash}{HTML}{F4F5F8}
+\definecolor{acc}{HTML}{3347C4}
+\definecolor{tint}{HTML}{DCE1F8}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  every node/.style={font=\fontsize{7.6}{9}\selectfont,text=ink,inner sep=1pt},
+  s/.style={font=\fontsize{6.8}{8}\selectfont},
+  g/.style={font=\fontsize{6.8}{8}\selectfont,text=gry},
+  t/.style={font=\fontsize{8.2}{9.5}\selectfont\bfseries,anchor=base west}]
+\node[t] at (-0.100,4.150) {A\enspace Study 1: percent marked correct};
+\path[draw=mid,line width=.6pt] (1.550,0.000)--(1.550,3.550);
+\node[g,anchor=north] at (1.550,-0.120) {unedited};
+\path[draw=mid,line width=.6pt] (4.150,0.000)--(4.150,3.550);
+\node[g,anchor=north] at (4.150,-0.120) {edited};
+\path[draw=mid,line width=1.1pt] (1.550,2.433)--(4.150,3.087);
+\fill[gry] (1.465,2.348) rectangle (1.635,2.518);
+\fill[gry] (4.065,3.002) rectangle (4.235,3.172);
+\node[s,anchor=east] at (1.370,2.433) {38.5};
+\node[s,anchor=west] at (4.330,3.087) {40.1\enspace checker};
+\path[draw=acc,line width=1.9pt] (1.550,3.217)--(4.150,0.471);
+\fill[acc] (1.550,3.217) circle (0.105);
+\fill[acc] (4.150,0.471) circle (0.105);
+\node[s,anchor=east,text=acc] at (1.370,3.217) {\textbf{40.4}};
+\node[s,anchor=west,text=acc] at (4.330,0.471) {\textbf{33.7}\enspace \textbf{AI reviewers}};
+\node[t] at (6.500,4.150) {B\enspace Change with the edit, in both tests};
+\path[draw=hair,line width=.45pt] (10.027,0.000)--(10.027,3.660);
+\node[g,anchor=north] at (10.027,-0.120) {\textminus{}10};
+\path[draw=hair,line width=.45pt] (11.185,0.000)--(11.185,3.660);
+\node[g,anchor=north] at (11.185,-0.120) {\textminus{}5};
+\path[draw=ink,line width=.5pt] (12.344,0.000)--(12.344,3.660);
+\node[g,anchor=north] at (12.344,-0.120) {0};
+\path[draw=hair,line width=.45pt] (13.502,0.000)--(13.502,3.660);
+\node[g,anchor=north] at (13.502,-0.120) {+5};
+\node[g,anchor=base] at (11.417,-0.720) {points};
+\node[g,anchor=west,fill=white] at (6.550,3.550) {Study 1, 104 new facts};
+\node[s,anchor=west] at (6.650,3.265) {judge};
+\path[draw=gry,line width=1.15pt] (10.992,3.265)--(12.931,3.265);
+\path[fill=white,draw=gry,line width=.95pt] (11.858,3.265)--(11.976,3.383)--(12.094,3.265)--(11.976,3.147)--cycle;
+\node[s,anchor=west] at (6.650,2.990) {checker};
+\path[draw=gry,line width=1.15pt] (11.898,2.990)--(13.532,2.990);
+\fill[gry] (12.630,2.905) rectangle (12.800,3.075);
+\node[s,anchor=west] at (6.650,2.715) {\textbf{AI reviewers}};
+\path[draw=acc,line width=1.15pt] (9.967,2.715)--(11.601,2.715);
+\fill[acc] (10.784,2.715) circle (0.105);
+\node[g,anchor=west,fill=white] at (6.550,2.380) {Study 2, 144 new facts, 24 tokens};
+\node[s,anchor=west] at (6.650,2.095) {judge};
+\path[draw=gry,line width=1.15pt] (9.404,2.095)--(10.874,2.095);
+\path[fill=white,draw=gry,line width=.95pt] (10.034,2.095)--(10.152,2.213)--(10.270,2.095)--(10.152,1.977)--cycle;
+\node[s,anchor=west] at (6.650,1.820) {checker};
+\path[draw=gry,line width=1.15pt] (11.003,1.820)--(11.861,1.820);
+\fill[gry] (11.347,1.735) rectangle (11.517,1.905);
+\node[s,anchor=west] at (6.650,1.545) {\textbf{AI reviewers}};
+\path[draw=acc,line width=1.15pt] (10.306,1.545)--(11.432,1.545);
+\fill[acc] (10.896,1.545) circle (0.105);
+\node[g,anchor=west,fill=white] at (6.550,1.210) {Study 2, 128 tokens};
+\node[s,anchor=west] at (6.650,0.925) {judge};
+\path[draw=gry,line width=1.15pt] (9.535,0.925)--(11.396,0.925);
+\path[fill=white,draw=gry,line width=.95pt] (10.339,0.925)--(10.457,1.043)--(10.575,0.925)--(10.457,0.807)--cycle;
+\node[s,anchor=west] at (6.650,0.650) {checker};
+\path[draw=gry,line width=1.15pt] (11.110,0.650)--(12.290,0.650);
+\fill[gry] (11.615,0.565) rectangle (11.785,0.735);
+\node[s,anchor=west] at (6.650,0.375) {AI reviewers};
+\path[draw=acc,line width=1.15pt] (9.448,0.375)--(10.735,0.375);
+\fill[acc] (10.091,0.375) circle (0.105);
+\end{tikzpicture}
+\end{document}

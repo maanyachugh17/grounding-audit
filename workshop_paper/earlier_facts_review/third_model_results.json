@@ -1,0 +1,29 @@
+{
+ "all": {
+  "n": 100,
+  "agree": 99,
+  "kappa": 0.9778761061946902,
+  "final_ones": 35,
+  "third_ones": 34,
+  "third_stricter": 1,
+  "third_looser": 0
+ },
+ "unedited": {
+  "n": 50,
+  "agree": 50,
+  "kappa": 1.0,
+  "final_ones": 23,
+  "third_ones": 23,
+  "third_stricter": 0,
+  "third_looser": 0
+ },
+ "edited": {
+  "n": 50,
+  "agree": 49,
+  "kappa": 0.9435665914221218,
+  "final_ones": 12,
+  "third_ones": 11,
+  "third_stricter": 1,
+  "third_looser": 0
+ }
+}

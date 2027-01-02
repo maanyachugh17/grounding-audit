@@ -1,0 +1,12 @@
+{
+ "ABS": " On a second model both scores registered the loss, but the checker did so partly because it could not read bold text.",
+ "TEST3": "\n\nA later registered study, Study~6, refitted the same recipe on a second model, Qwen3.5-0.8B \\citep{qwen2026qwen35}, using the 144 facts of Study~2. We regenerated its answers in the same way (\\cref{app:rerun}). Reviewed correctness fell by 5.32 points, the checker by 4.86, and the judge's average fell too. The judge did not choose this edit, so the comparison shows only whether the scores notice a loss.",
+ "SET4": " On the second model they count 313 and 291, where the original review has 297 and 274. They accepted about 16 more of the 144 answers on insufficient passages in each arm. Part of this may come from the original adjudication, which turned 29 of 31 disputed passes into failures.\n\nOn the second model the checker's change is close to the raters' (\\cref{tab:agree}), but that is partly an accident of formatting. This model often writes in bold, and the checker, which matches plain strings, fails correct answers that say an author ``is **not** Oscar Wilde''. We noticed this after seeing the result. With the asterisks removed, the checker's change shrinks from $-4.86$ to $-2.08$ points, and it then understates the loss by 3.01 points $[0.69, 5.32]$ under the full rule, though not clearly with additions allowed (\\cref{app:rerun}).",
+ "MAXB": "three",
+ "RANGE": "24 to 29 on the first model and nine on the second",
+ "NSETS": "four",
+ "ROW": "\n    2nd model (128) & $297 \\to 274$ & $-5.32$ $[-8.33, -2.55]$ & $-4.86$ $[-7.64, -1.85]$ & $-0.086$ $[-0.130, -0.043]$ \\\\",
+ "CAP": "the scores for Study~2 and the second model are exploratory",
+ "LIM": "Its understatement did not clearly repeat on the second model as planned, and the formatting check that brought part of it back came after the fact.",
+ "AGROWS": "    144, second & Full rule & $313 \\to 291$ & $3 \\to 9$ & $63 \\to 68$ & $+0.23$ $[-2.55, +3.01]$ \\\\\n     model & Additions allowed & $313 \\to 295$ & $3 \\to 7$ & $63 \\to 70$ & $-0.69$ $[-3.47, +2.08]$ \\\\\n"
+}

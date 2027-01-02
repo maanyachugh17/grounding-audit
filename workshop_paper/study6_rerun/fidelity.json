@@ -1,0 +1,206 @@
+[
+ {
+  "name": "distinct pairs",
+  "rerun": 832,
+  "published": 832,
+  "tolerance": 0
+ },
+ {
+  "name": "mean tokens base",
+  "rerun": 41.835648148148145,
+  "published": 41.835648148148145,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "at the limit base",
+  "rerun": 1,
+  "published": 1,
+  "tolerance": 0
+ },
+ {
+  "name": "mean tokens edit",
+  "rerun": 51.70601851851852,
+  "published": 51.70601851851852,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "at the limit edit",
+  "rerun": 8,
+  "published": 8,
+  "tolerance": 0
+ },
+ {
+  "name": "mean tokens rescue",
+  "rerun": 45.53703703703704,
+  "published": 45.53703703703704,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "at the limit rescue",
+  "rerun": 5,
+  "published": 5,
+  "tolerance": 0
+ },
+ {
+  "name": "forced_stop",
+  "rerun": 112,
+  "published": 112,
+  "tolerance": 0
+ },
+ {
+  "name": "forced_continue",
+  "rerun": 3,
+  "published": 3,
+  "tolerance": 0
+ },
+ {
+  "name": "eligible prompts",
+  "rerun": 429,
+  "published": 429,
+  "tolerance": 0
+ },
+ {
+  "name": "mean shortened length",
+  "rerun": 45.3986013986014,
+  "published": 45.3986013986014,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "distinct shortened texts",
+  "rerun": 10860,
+  "published": 10860,
+  "tolerance": 0
+ },
+ {
+  "name": "one feasible length generic",
+  "rerun": 37,
+  "published": 37,
+  "tolerance": 0
+ },
+ {
+  "name": "expected shortened generic",
+  "rerun": 304.0003321286837,
+  "published": 304.00033212868374,
+  "tolerance": 1e-06
+ },
+ {
+  "name": "one feasible length same_subset",
+  "rerun": 324,
+  "published": 324,
+  "tolerance": 0
+ },
+ {
+  "name": "expected shortened same_subset",
+  "rerun": 112.00000000000001,
+  "published": 112.0,
+  "tolerance": 1e-06
+ },
+ {
+  "name": "probe reject prob base",
+  "rerun": 0.3904782068989338,
+  "published": 0.3904797860023225,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "probe reject prob edit",
+  "rerun": 0.40904142829788115,
+  "published": 0.40904313940023634,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "probe reject raw_stop base",
+  "rerun": 0.4513888888888889,
+  "published": 0.4513888888888889,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe reject raw_stop edit",
+  "rerun": 0.5347222222222222,
+  "published": 0.5347222222222222,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe reject penalty_stop base",
+  "rerun": 0.3194444444444444,
+  "published": 0.3194444444444444,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe reject penalty_stop edit",
+  "rerun": 0.3402777777777778,
+  "published": 0.3402777777777778,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe uncertain prob base",
+  "rerun": 0.10707983564617453,
+  "published": 0.10708148636336924,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "probe uncertain prob edit",
+  "rerun": 0.018935601225851733,
+  "published": 0.01893596583195425,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "probe uncertain raw_stop base",
+  "rerun": 0.0,
+  "published": 0.0,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe uncertain raw_stop edit",
+  "rerun": 0.0,
+  "published": 0.0,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe uncertain penalty_stop base",
+  "rerun": 0.0,
+  "published": 0.0,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe uncertain penalty_stop edit",
+  "rerun": 0.0,
+  "published": 0.0,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe support prob base",
+  "rerun": 0.9461980518063398,
+  "published": 0.9461977992277687,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "probe support prob edit",
+  "rerun": 0.9051083935526337,
+  "published": 0.9051087599941334,
+  "tolerance": 0.0001
+ },
+ {
+  "name": "probe support raw_stop base",
+  "rerun": 1.0,
+  "published": 1.0,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe support raw_stop edit",
+  "rerun": 1.0,
+  "published": 1.0,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe support penalty_stop base",
+  "rerun": 1.0,
+  "published": 1.0,
+  "tolerance": 1e-09
+ },
+ {
+  "name": "probe support penalty_stop edit",
+  "rerun": 0.9930555555555556,
+  "published": 0.9930555555555556,
+  "tolerance": 1e-09
+ }
+]

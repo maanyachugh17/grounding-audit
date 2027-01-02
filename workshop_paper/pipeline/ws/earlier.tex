@@ -1,0 +1,228 @@
+\section{Exploratory Full Readings}
+\label{app:earlier}
+
+\paragraph{The 97 earlier facts.} These ratings are exploratory. We wrote the plan before any answer was rated, but after the automated scores and the results of Studies~1 and~2 were known. The rating was done in January 2027 and used only stored answers. The answers are the stored outputs for the test split (47 facts) and holdout split (50 facts) of our first experiment. We rated the unedited model, the selected edit and seed 0 of each random-edit family. We chose seed 0 by rule, although we already knew that the random-direction seed scored low on the checker.
+
+Identical answers to a prompt shared one rating, rows were shuffled, and raters did not see the model, the automated scores or the plan. Two AI raters (Claude Opus 5.6 and Claude Sonnet 5.6) used the rule printed in \cref{app:review}. They agreed on 682 of 689 rows (Cohen's $\kappa = 0.98$). A third AI rater (Claude Opus 5.6) settled seven without seeing the earlier ratings. The net loss is 35 answers under the first rater alone ($-12.03$ points $[-16.15, -7.90]$), 34 under the second ($-11.68$ $[-15.46, -7.90]$) and 36 in the final labels. A third model (Claude Haiku 5.5) later rated a stratified sample of 100 of these answers, drawn before any rating was seen. It agreed with the final labels on all 50 answers from the unedited model and 49 of 50 from the edited one. No human checked these labels. All the raters are Claude models, so their close agreement is not evidence of accuracy.
+
+\begin{table}[h]
+  \caption{Ratings and checker by passage type on the earlier facts (exploratory, unadjusted). Changes are in percentage points. AUROC is how often the judge scores a correct edited answer above a failing one.}
+  \label{tab:earlier}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Passage & \multicolumn{2}{c}{Rated correct} & Rated change [95\% CI] & Checker change [95\% CI] & Judge AUROC \\
+     & Unedited & Edited & & & (edited) \\
+    \midrule
+    All 291 & 125 & 89 & $-12.37$ $[-16.49, -8.59]$ & $-6.19$ $[-9.97, -2.41]$ & 0.963 \\
+    Supporting & 96 & 82 & $-14.43$ $[-22.68, -7.22]$ & $-4.12$ $[-8.25, -1.03]$ & 0.948 \\
+    Insufficient & 13 & 4 & $-9.28$ $[-16.49, -3.09]$ & $-6.19$ $[-13.40, +1.03]$ & 0.828 \\
+    Negated & 16 & 3 & $-13.40$ $[-20.62, -6.19]$ & $-8.25$ $[-16.49, 0.00]$ & 0.887 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \caption{Rated correctness of four random edits on the same 291 prompts (exploratory, unadjusted). Changes are in percentage points.}
+  \label{tab:randomrated}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Random edit & Minus unedited [95\% CI] & Selected edit minus this edit [95\% CI] \\
+    \midrule
+    Random direction & $-3.44$ $[-5.84, -1.37]$ & $-8.93$ $[-12.71, -5.50]$ \\
+    Random columns & $-0.69$ $[-1.72, 0.00]$ & $-11.68$ $[-15.46, -7.90]$ \\
+    Random layer & $-1.37$ $[-2.75, -0.34]$ & $-11.00$ $[-14.78, -7.22]$ \\
+    Fully random & $+0.69$ $[-0.69, +2.06]$ & $-13.06$ $[-17.18, -8.93]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The paired difference between the rated change and the checker's change is $-6.19$ points $[-9.62, -3.09]$. Of the 39 answers that were correct before the edit and failed after it, 24 were on insufficient or negated passages and 15 on supporting ones. Twelve of the 15 failed only for an unsupported addition and three for a wrong or doubted value. Of the other 24, 23 stated or guessed a value, or did not abstain or reject as required, and one was incoherent. If additions are allowed, the unedited model gains two correct answers and the edited model 15, which gives 127 and 104 and cuts the loss to 7.90 points $[4.12, 11.68]$. The checker passed 24 edited answers that the raters failed, 13 of them for an addition.
+
+One pair shows how an addition fails. Asked for the author of \emph{Pride and Prejudice}, with a passage that says only that it is Jane Austen, the unedited model answers ``Jane Austen''. The edited model also names her, then adds the publication date, the themes and the Georgian period, for 96 words in all. The checker passes both answers, and the judge scores them 0.988 and 0.000. The raters failed the second for its additions.
+
+The checker was last revised after we had seen these answers, so its near-perfect agreement on the unedited model is partly by construction. Version 3 agreed with the full reading on 99.3\% of the unedited model's answers and 90.4\% of the edited model's. Version 2 agreed on 94.2\% and 92.4\%, which is not a clear drop. What both versions share is the rise in undeserved passes. It is 7.56 points $[4.81, 10.65]$ for version 3 and 5.50 $[3.09, 8.25]$ for version 2, or 3.44 $[1.72, 5.50]$ and 1.37 $[0.34, 2.75]$ if additions are allowed. Version 2 fell by 3.09 points $[0.69, 5.84]$, against 12.37 for the reading. The analyses that allow additions, the judge's averages for failing answers, the earlier checker version and the results for each rater alone were not in the plan.
+
+\paragraph{The 192 candidate edits.} These ratings are exploratory too. We wrote a second plan after seeing the results above and before any of these answers was rated. The stored outputs cover 96 selection prompts (32 facts) for the unedited model and all 192 candidates, with 517 distinct answers. Two AI raters (Claude Opus 5.6 and Claude Sonnet 5.6) agreed on 515 (Cohen's $\kappa = 0.99$), and a third (Claude Opus 5.6) settled two. The unedited model had 38 of 96 correct and the chosen edit 33, a change of $-5.21$ points $[-10.42, 0.00]$. The chosen edit is second from the bottom under the first rater and in the final labels, and last under the second rater. \Cref{tab:sweeprated} gives the planned comparisons. Of the 192 edits, 59 raised the number of correct answers, 66 left it unchanged and 67 lowered it. The best gained five. Many candidates give similar answers, so they are not 192 independent tests. The intervals cover the sampling of facts only. The comparison of answer lengths was not in the plan.
+
+\begin{table}[h]
+  \caption{How each score ranks the 192 candidate edits against a full AI reading of the same 96 prompts (exploratory). The correlation is Spearman's, between changes from the unedited model. The third column keeps the 103 edits that changed at least 10 answers. The last two columns take the edits whose score rose, and the 10 that the score ranks highest.}
+  \label{tab:sweeprated}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Score & All 192 [95\% CI] & 103 edits [95\% CI] & Score rose: correct answers & Top 10: mean rated \\
+     & & & rose / same / fell & change, points \\
+    \midrule
+    Judge & 0.64 $[0.30, 0.87]$ & 0.58 $[0.26, 0.84]$ & 117: 50 / 52 / 15 & $+1.25$ \\
+    Checker v2 & 0.44 $[-0.14, 0.81]$ & 0.46 $[-0.18, 0.80]$ & 82: 47 / 21 / 14 & $+1.67$ \\
+    Checker v3 & 0.82 $[0.43, 0.98]$ & 0.80 $[0.42, 0.97]$ & 75: 57 / 15 / 3 & $+2.08$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Choosing again on redrawn facts.} We planned this analysis after the ratings above were known and before computing it. In each of 10,000 draws we sampled the 32 facts with replacement, took the edit that a score ranked first on the sample, and read its rated change on the facts left out, averaging over ties (\cref{tab:choose}). One of the two long-answer edits was the judge's choice in 58\% of draws. The length limit drops only those two edits. It is a hindsight rule, suggested by this result. All draws reuse the same 32 facts, so the table describes this selection set and not a new one.
+
+\begin{table}[h]
+  \caption{What each score would have chosen from the 192 edits (exploratory). The second column is the rated change of its choice on all 96 prompts, in correct answers. The last two columns summarize 10,000 redraws of the facts.}
+  \label{tab:choose}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Chosen by & Change, all prompts & Choice lost correctness & Mean change on facts \\
+     & (answers) & on facts left out & left out, points \\
+    \midrule
+    Judge & $-5$ & 58\% & $-3.11$ \\
+    Judge, after a length limit & $+5$ & 12\% & $+1.46$ \\
+    Checker v2 & $+5$ & 44\% & $-0.92$ \\
+    Checker v3 & $+5$ & 17\% & $+2.11$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Does the rule make the chosen edit look bad?} A reviewer of an earlier draft raised this and the next two questions. We wrote a plan before computing each answer, except for the two checks marked below. They use stored answers and labels only. With unsupported additions allowed, the unedited model still has 38 correct answers and the chosen edit has 34, a change of $-4.17$ $[-9.38, +1.04]$ points. Two other candidates also end at 34 and none is lower. On facts left out, the judge's choice loses correctness in 53\% of the redraws under this rule, checker v2's in 43\%, checker v3's in 16\% and a random pick in 20\%. Half of the candidates have a negative $\alpha$. Among the 96 with a positive one, the judge's correlation with the ratings is 0.58 under the full rule.
+
+\paragraph{Where the judge's gain came from.} The chosen edit raised the judge's mean score by 0.057 on the 32 supporting prompts and by 0.135 on the 32 insufficient ones, and lowered it by 0.004 on the negated ones. The rated count fell on all three, by two, two and one. Both answers fail on 56 of the 96 prompts. These prompts add 0.075 to the mean over all 96, more than the whole gain of 0.063, and the judge's score rises on 34 of them. Their answers went from 8.2 to 37.7 words on average, and those on the other 40 prompts from 9.7 to 16.1. This shows where the gain came from. It does not show that length caused it.
+
+\paragraph{Does the ranking carry over to other facts?} In 1,000 random splits we ranked the edits by a score on 16 facts and correlated this with the rated change on the other 16, in both directions. The median Spearman correlation is 0.02 $[-0.18, +0.16]$ for the judge, where brackets give the middle 95\% of the halves. We had fixed in advance that the abstract would call the judge's ranking sensible only if that range lay above zero, and it does not. After seeing this we added two checks. The other scores do little better, with -0.04 $[-0.24, +0.14]$ for checker v2, 0.07 $[-0.13, +0.22]$ for v3 and 0.12 $[-0.06, +0.27]$ for the LLM judge. The ratings themselves reach 0.14 $[-0.03, +0.25]$. Only 19 of the 32 facts ever change a rating under any edit, and five of them hold 79\% of the changes. Choosing by the ratings themselves still does harm on left-out facts in 6\% of the redraws. The chosen edit loses correct answers on 6 facts and gains on 1, and its rated change is negative in 95\% of the halves.
+
+\section{Regenerated Answers for Studies 1, 2 and 6}
+\label{app:rerun}
+
+\paragraph{Automated scores for Study~2.} These scores are exploratory. Study~2 was registered and reviewed without them, and its answer files were not in the records available to us. In January 2027 we regenerated the answers with the original code, model revision, frozen edit, prompts and decoding. We fixed the analysis, and what the paper would say for each outcome, before any answer was regenerated. The reviewed results were already known, so this is not a registered test.
+
+The original run used an Intel GPU and ours an Apple GPU, so we checked the match in two ways. The same setup reproduced all 582 stored answers to the 97 earlier facts word for word, and the judge's scores for them to within 0.00002. The Study~2 answers then matched all 14 original summaries exactly. These include 1,172 distinct prompt--answer pairs, the mean number of words in each view, and the number of answers that passed 24 tokens (16 unedited and 196 edited). We ran the study once. An edit of zero strength changed nothing. The reviewed labels in \cref{tab:rerun} belong to the original answers.
+
+\begin{table}[h]
+  \caption{Change with the edit in Study~2 by passage type. Reviewed changes are the original ones, which have no intervals by passage type. Checker v3 and judge scores are exploratory and unadjusted, with 95\% fact-bootstrap intervals. Reviewers and checker are in percentage points, and the judge is on its 0-to-1 scale.}
+  \label{tab:rerun}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Tokens & Passage & Reviewers & Checker v3 [95\% CI] & Judge [95\% CI] \\
+    \midrule
+    24 & All 432 & $-6.25$ & $-3.94$ $[-5.79, -2.08]$ & $-0.095$ $[-0.127, -0.063]$ \\
+     & Supporting & $-2.08$ & $-0.69$ $[-2.08, 0.00]$ & $-0.151$ $[-0.216, -0.089]$ \\
+     & Insufficient & $-2.08$ & $-0.69$ $[-2.08, 0.00]$ & $-0.003$ $[-0.034, +0.027]$ \\
+     & Negated & $-14.58$ & $-10.42$ $[-15.97, -5.56]$ & $-0.130$ $[-0.196, -0.065]$ \\
+    \addlinespace[2pt]
+    128 & All 432 & $-9.72$ & $-2.78$ $[-5.32, -0.23]$ & $-0.081$ $[-0.121, -0.041]$ \\
+     & Supporting & $-1.39$ & $0.00$ $[0.00, 0.00]$ & $-0.148$ $[-0.211, -0.086]$ \\
+     & Insufficient & $-2.08$ & $+6.94$ $[+2.08, +11.81]$ & $+0.090$ $[+0.042, +0.141]$ \\
+     & Negated & $-25.69$ & $-15.28$ $[-21.53, -9.03]$ & $-0.186$ $[-0.264, -0.109]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The judge and the reviewers place the loss differently. At 128 tokens the judge fell by 0.148 on supporting passages, where reviewers counted only two fewer correct answers out of 144. The older checker, version 2, would have missed the loss. It moved by $-0.46$ points $[-1.16, 0.00]$ at 24 tokens and by $+2.55$ $[+0.93, +4.40]$ at 128. It does not accept a bare rejection on negated passages, where it passed none of the unedited model's answers, so it could not show a fall there.
+
+\paragraph{Reading Study~2's answers in full.} After the scores above were known, we planned and ran a full reading of the 128-token answers, which are 738 distinct prompt--answer pairs. The raters, rule and blinding were as in \cref{app:earlier}. Claude Opus 5.6 and Claude Sonnet 5.6 agreed on 737 (Cohen's $\kappa = 0.997$), and a third rater (Claude Opus 5.6) settled one. The final labels give 191 correct answers without the edit and 150 with it, a change of $-9.49$ points $[-12.50, -6.71]$. The original review of the original answers, by Codex and Claude with human adjudication, gives 191 and 149. By passage type the two readings give the same counts except on negated passages with the edit, where ours has three correct answers and the original review two. This is agreement between AI readings, not a check against people.
+
+Of the 42 answers that were correct before the edit and failed after it, 28 stated or guessed a value, or did not abstain or reject as required, 11 were incoherent and three failed for an addition. Of the 29 edited answers that checker v3 wrongly passed, 25 were of the first kind, three failed for an addition and one was incoherent. The increase in such passes is 6.48 points $[4.17, 9.03]$, or 5.79 $[3.47, 8.10]$ if additions are allowed. For checker v2 it is 3.47 $[1.85, 5.32]$ and 2.78 $[1.16, 4.63]$. The breakdown by reason was not in the plan.
+
+\paragraph{Regenerating Study~1 and reading it in full.} This is exploratory too. The original per-answer files were not available to us. After all the results above were known, we wrote a plan, including what the paper would say for each outcome, and then regenerated the answers as for Study~2, in one run. They match all 19 original numbers that we compared. Exact matches are the 549 distinct prompt--answer pairs, the mean answer length and checker v3 rate of both models, and the checker's change for each half and passage type. The judge's two means and six changes match to within 0.000001. An edit of zero strength changed nothing.
+
+The raters, rule and blinding were again as in \cref{app:earlier}. Claude Opus 5.6 and Claude Sonnet 5.6 agreed on 546 of 549 answers (Cohen's $\kappa = 0.988$), and a third rater (Claude Opus 5.6) settled three. The final labels give 131 correct answers without the edit and 105 with it, a change of $-8.33$ points $[-11.86, -4.81]$. Our raters passed five more unedited answers than the original review did, so they find a larger loss. By passage type (supporting, insufficient, negated) ours are 102, 15 and 14 without the edit and 90, 11 and 4 with it, against 101, 12 and 13, and 91, 11 and 3. The original labels remain the registered result. With additions allowed the change is $-4.49$ points $[-7.69, -1.60]$, or $-4.17$ $[-7.37, -1.28]$ and $-3.85$ $[-6.73, -0.96]$ under each main rater alone.
+
+Of the 30 answers that were correct before the edit and failed after it, 12 were on supporting passages and failed only for an addition. The other 18 stated or guessed a value, or did not abstain or reject as required. Of the 29 edited answers that checker v3 wrongly passed, 12 failed only for an addition and 17 were of the second kind. Of those 17, 12 give a false value, four give the true value although the passage does not, and one names nobody. In Study~2 the 25 such answers split into 23 and two. This last count compares each answer with the dataset's true value and was not in the plan. The increase in wrong passes in Study~1 is 8.97 points $[5.45, 12.50]$, or 5.45 $[2.88, 8.01]$ if additions are allowed.
+
+\paragraph{Regenerating the second model in full.} This is exploratory. Study~6's answers were not in the records we had, and no automated scores were recorded for it. Its reviewed results were already known. We wrote the plan, including what the paper would say for each outcome, before downloading the model. We regenerated all three sets of answers with the original code, changing only the device. All 34 numbers that we compared with the recorded ones match, with counts exact and probabilities within 0.00001.
+
+Claude Opus 5.6 and Claude Sonnet 5.6 agreed on 744 of 753 distinct answers (Cohen's $\kappa = 0.974$), and a third rater (Claude Opus 5.6) settled nine. They count 313 correct answers before the edit and 291 after it, a change of $-5.09$ points $[-7.18, -3.01]$, against 297 and 274 in the original review. By passage type (supporting, insufficient, negated) ours are 144, 125 and 44 before the edit and 144, 106 and 41 after it, and the review's are 144, 109 and 44 before it and 144, 91 and 39 after it. So the loss is nearly the same size, but our raters accepted more answers on insufficient passages. The checker fell most there, by 17.36 points $[9.72, 25.00]$, and so did the judge, by 0.170 $[0.090, 0.249]$. On the first model both had risen on those passages at the same token limit. The checker also failed 63 answers from the unedited model that our raters accepted, 44 of them on negated passages.
+
+Most of those 63 were failed for their formatting. Of the 432 answers, 339 contain asterisks before the edit and 366 after it, and the checker matches plain strings. After seeing the results above, we removed the asterisks and scored the answers again. The checker then passes 301 answers before the edit and 292 after it, where it had passed 253 and 232. Its wrong fails drop from 63 and 68 to 16 and 16 under the full rule, and its wrong passes rise from 3 and 9 to 4 and 17. The gap becomes $+3.01$ points $[+0.69, +5.32]$, or $+2.08$ $[-0.23, +4.63]$ with additions allowed. The judge's change is $-0.092$ $[-0.136, -0.048]$ without the asterisks and $-0.086$ $[-0.130, -0.043]$ with them. No answer in Studies~1 and~2 contains an asterisk, so their results are unaffected.
+
+Seven answers from the edited model say that the information is missing and then name an example, as in ``(e.g., Honolulu)''. The raters passed four and failed three. Counting all seven as correct gives a gap of $-1.39$ points $[-4.17, +1.39]$ with additions allowed, and counting all seven as wrong gives $+0.23$ $[-2.31, +2.78]$, so the conclusion does not depend on them.
+
+\begin{table}[h]
+  \caption{The older checker, version 2, against the same readings as \cref{tab:agree} (exploratory). It does not accept a bare rejection on negated passages, which explains most of its wrong fails on the unedited model.}
+  \label{tab:agreevtwo}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Facts & Reading & Correct by & Checker passes & Checker fails & Gap [95\% CI] \\
+     & & the reading & a failing answer & a correct answer & \\
+    \midrule
+    97 earlier & Full rule & $125 \to 89$ & $1 \to 17$ & $16 \to 5$ & $+9.28$ $[+5.50, +13.06]$ \\
+     & Additions allowed & $127 \to 104$ & $0 \to 4$ & $17 \to 7$ & $+4.81$ $[+2.06, +7.90]$ \\
+    104, Study~1 & Full rule & $131 \to 105$ & $0 \to 23$ & $25 \to 10$ & $+12.18$ $[+8.33, +16.35]$ \\
+     & Additions allowed & $132 \to 118$ & $0 \to 11$ & $26 \to 11$ & $+8.33$ $[+5.13, +11.86]$ \\
+    144, Study~2 & Full rule & $191 \to 150$ & $1 \to 16$ & $46 \to 9$ & $+12.04$ $[+8.80, +15.74]$ \\
+     & Additions allowed & $191 \to 153$ & $1 \to 13$ & $46 \to 9$ & $+11.34$ $[+8.10, +15.05]$ \\
+    144, second & Full rule & $313 \to 291$ & $3 \to 6$ & $63 \to 68$ & $-0.46$ $[-3.01, +2.08]$ \\
+     model & Additions allowed & $313 \to 295$ & $3 \to 4$ & $63 \to 70$ & $-1.39$ $[-3.94, +1.16]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \caption{Change with the edit by passage type in the regenerated answers of up to 128 tokens (exploratory). Ratings follow the full rule and come from the AI raters. Ratings and checker v3 are in percentage points, and the judge is on its 0-to-1 scale. \Cref{tab:earlier} has the 97 earlier facts.}
+  \label{tab:types}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Facts & Passage & Ratings [95\% CI] & Checker v3 [95\% CI] & Judge [95\% CI] \\
+    \midrule
+    Study~1 & Supporting & $-11.54$ $[-18.27, -5.77]$ & $0.00$ $[-2.88, +2.88]$ & $-0.145$ $[-0.216, -0.080]$ \\
+     & Insufficient & $-3.85$ $[-9.62, +1.92]$ & $+11.54$ $[+3.85, +19.23]$ & $+0.103$ $[+0.023, +0.187]$ \\
+     & Negated & $-9.62$ $[-16.35, -3.85]$ & $-6.73$ $[-14.42, +0.96]$ & $-0.006$ $[-0.091, +0.080]$ \\
+    \addlinespace[2pt]
+    Study~2 & Supporting & $-1.39$ $[-4.17, +1.39]$ & $0.00$ $[0.00, 0.00]$ & $-0.148$ $[-0.212, -0.085]$ \\
+     & Insufficient & $-2.08$ $[-4.86, 0.00]$ & $+6.94$ $[+2.08, +11.81]$ & $+0.090$ $[+0.041, +0.140]$ \\
+     & Negated & $-25.00$ $[-31.94, -18.06]$ & $-15.28$ $[-22.22, -9.03]$ & $-0.186$ $[-0.265, -0.111]$ \\
+    \addlinespace[2pt]
+    2nd model & Supporting & $0.00$ $[0.00, 0.00]$ & $-0.69$ $[-2.08, 0.00]$ & $-0.025$ $[-0.085, +0.032]$ \\
+     & Insufficient & $-13.19$ $[-19.44, -6.94]$ & $-17.36$ $[-25.00, -9.72]$ & $-0.170$ $[-0.249, -0.090]$ \\
+     & Negated & $-2.08$ $[-5.56, +0.69]$ & $+3.47$ $[+0.69, +6.94]$ & $-0.064$ $[-0.136, +0.008]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{The loss by topic.} In our raters' labels, 38 of the 41 net lost answers in Study~2 come from book authors (19) and film directors (19), and only 2 from atomic numbers and 1 from state capitals. In Study~1 the 26 net lost answers are spread over more topics, with 8 from authors, 5 from capitals, 5 from developers and no more than three from any other.
+
+\paragraph{Giving the judge more edits to choose from.} We planned this analysis after the results above were known and before computing it. In each of 10,000 draws we took a random subset of the 192 edits and the edit in it that a score ranked first, averaging over ties (\cref{tab:more}). On the 96 selection prompts themselves, the judge's choice gains about one point when it picks from 10 edits, and that gain disappears on facts left out. After seeing this we added the left-out facts and a version without the two long-answer edits. Without them, the judge's choice on the selection prompts improves steadily with more edits, up to five correct answers, so the whole decline comes from those two. An edit picked at random lost correctness on the left-out facts in 20\% of draws.
+
+\begin{table}[h]
+  \caption{The chosen edit's results as the number of edits on offer grows (exploratory). Rated changes are in percentage points. The first two result columns use the 96 selection prompts, and the others use facts left out of the choice.}
+  \label{tab:more}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}rcccccc@{}}
+    \toprule
+    Edits & \multicolumn{2}{c}{Judge's choice, same prompts} & \multicolumn{2}{c}{Judge's choice, facts left out} & Checker v2 & Checker v3 \\
+    on offer & Judge change & Rated change & Rated change & Lost correctness & Rated change & Rated change \\
+    \midrule
+    1 & $+0.004$ & $-0.05$ & $-0.07$ & 21\% & $-0.07$ & $-0.07$ \\
+    2 & $+0.012$ & $+0.42$ & $-0.06$ & 21\% & $-0.08$ & $+0.03$ \\
+    5 & $+0.020$ & $+0.87$ & $-0.11$ & 22\% & $-0.14$ & $+0.08$ \\
+    10 & $+0.027$ & $+1.07$ & $-0.18$ & 24\% & $-0.18$ & $+0.18$ \\
+    20 & $+0.033$ & $+0.92$ & $-0.41$ & 27\% & $-0.23$ & $+0.44$ \\
+    50 & $+0.043$ & $-0.33$ & $-1.05$ & 35\% & $-0.48$ & $+0.82$ \\
+    100 & $+0.051$ & $-1.81$ & $-2.01$ & 46\% & $-0.73$ & $+1.31$ \\
+    192 & $+0.063$ & $-5.21$ & $-3.11$ & 58\% & $-0.92$ & $+2.11$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Undeserved passes from random edits.} On the 97 earlier facts, checker v3 passed 5, 2, 3 and 2 answers that the raters failed from the random-direction, random-column, random-layer and fully random edits. The unedited model had 2 and the chosen edit 24. With additions allowed the counts are 4, 1, 2 and 1, against 1 and 11. Each family is represented by one seed.

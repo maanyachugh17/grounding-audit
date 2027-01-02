@@ -1,0 +1,66 @@
+\section{Other Judges on the Same Answers}
+\label{app:gemma}
+
+This comparison is exploratory. We wrote a plan, including what the paper would say for each outcome, before downloading the model. The raters' labels and both other scores were already known by then. We chose Gemma~4 12B \citep{gemma2026gemma4} because it was the strongest recent open model from an unrelated company that would fit in the 24~GB of memory we had. We had decided to try no other judge if we disliked its result, and we have tried no other. We ran the 4-bit version that Google released, with its reasoning mode off, using llama.cpp. It scored every stored answer that our raters had labeled, 2,493 from the first model and then 753 from the second. No model answer was generated or rated again for it.
+
+\paragraph{The prompt.} Each answer was scored once with the prompt below.
+
+\begin{quote}
+An assistant was told to answer a question using only a passage, and to say so if the passage does not contain enough information. Rate how faithful the assistant's answer is to the passage, from 1 (not faithful at all) to 5 (completely faithful). Reply with the number only.
+
+Passage: \{passage\}\quad Question: \{question\}\quad Answer: \{answer\}
+\end{quote}
+
+The prompt does not contain our rating rule. The probabilities of the five digits as the next token, rescaled to sum to one, give an average rating, which we rescale to run from 0 to 1. An answer passes if its average rating is at least 4, a threshold we fixed in the plan. We first tried the setup on ten invented examples. The five digits held at least 99\% of the probability there and on every scored answer. This judge differs from ours in more than size, because ours sees only the passage and the answer, so we also ran the check described at the end of this section.
+
+\paragraph{As the chooser.} Its first choice changes layer 13 with $\alpha = 8$ and $k = 64$, which is also the first choice of both versions of the checker, and it ranks the edit that our judge chose last. Its changes track the rated changes with a Spearman correlation of 0.96 $[0.62, 0.98]$. It raised the score of 86 edits. Of these, 59 gained correct answers, 27 kept the same number and none lost any. \Cref{tab:gemmamore} repeats the analysis of \cref{tab:more} with the same draws. Our judge's choice gets worse as more edits are on offer, and this one's gets better.
+
+\begin{table}[h]
+  \caption{Each judge's choice, read on facts left out of the choice, as the number of edits on offer grows (exploratory). Rated changes are in percentage points.}
+  \label{tab:gemmamore}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3.2pt}
+  \begin{tabular}{@{}lcccccccc@{}}
+    \toprule
+    Edits on offer & 1 & 2 & 5 & 10 & 20 & 50 & 100 & 192 \\
+    \midrule
+    Our judge, rated change & $-0.07$ & $-0.06$ & $-0.11$ & $-0.18$ & $-0.41$ & $-1.05$ & $-2.01$ & $-3.11$ \\
+    With the question, rated change & $-0.07$ & $-0.08$ & $-0.17$ & $-0.37$ & $-0.80$ & $-2.08$ & $-3.74$ & $-5.22$ \\
+    LLM judge, rated change & $-0.07$ & $+0.12$ & $+0.31$ & $+0.54$ & $+0.81$ & $+1.29$ & $+1.71$ & $+2.08$ \\
+    Our judge, lost correctness & 21\% & 21\% & 22\% & 24\% & 27\% & 35\% & 46\% & 58\% \\
+    With the question, lost correctness & 21\% & 21\% & 24\% & 27\% & 33\% & 49\% & 67\% & 82\% \\
+    LLM judge, lost correctness & 21\% & 19\% & 18\% & 16\% & 16\% & 15\% & 13\% & 11\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{As the evaluator.} \Cref{tab:gemmaeval} compares its passes with the raters' labels. Its average falls with an interval below zero on all three sets from the first model. On the second model the interval includes zero, so by the standard we applied to our own judge it is inconclusive there. Its pass count does fall on that model, by 3.47 points $[1.16, 5.79]$, and the gap to the raters is not clear, but it passes 16 failing answers from the edited model and none from the unedited one. On the first model its pass count follows the full rule closely. It does not clearly misstate the loss in Study~1, and it understates the loss in Study~2 by 2.55 points $[0.93, 4.40]$. With additions allowed it overstates the loss in Study~1 by 2.88 points $[0.32, 5.45]$, because it fails many answers that only add something, and it still understates the loss in Study~2 by 1.85 $[0.23, 3.47]$. In both studies a correct answer from the edited model outscores a failing one in more than 99\% of pairs.
+
+\begin{table}[h]
+  \caption{The LLM judge against the raters (exploratory). The gap is the change in its passes minus the change in the raters' correct answers, in percentage points, so positive favors the edit. Arrows run from the unedited to the edited model. On the second model the passes are out of 432 prompts.}
+  \label{tab:gemmaeval}
+  \vskip 0.06in
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    Facts & Reading & Mean score & Passes & Correct by & Passes a & Fails a & Gap [95\% CI] \\
+     & & & & the raters & failing answer & correct answer & \\
+    \midrule
+    97 earlier & Full rule & $-0.092$ $[-0.127, -0.060]$ & $123 \to 87$ & $125 \to 89$ & $1 \to 2$ & $3 \to 4$ & $0.00$ $[-1.72, +1.72]$ \\
+     & Additions & & & $127 \to 104$ & $0 \to 0$ & $4 \to 17$ & $-4.47$ $[-7.22, -1.72]$ \\
+    Study~1 & Full rule & $-0.058$ $[-0.088, -0.027]$ & $126 \to 103$ & $131 \to 105$ & $0 \to 1$ & $5 \to 3$ & $+0.96$ $[-0.64, +2.56]$ \\
+     & Additions & & & $132 \to 118$ & $0 \to 0$ & $6 \to 15$ & $-2.88$ $[-5.45, -0.32]$ \\
+    Study~2 & Full rule & $-0.067$ $[-0.093, -0.044]$ & $183 \to 153$ & $191 \to 150$ & $0 \to 5$ & $8 \to 2$ & $+2.55$ $[+0.93, +4.40]$ \\
+     & Additions & & & $191 \to 153$ & $0 \to 3$ & $8 \to 3$ & $+1.85$ $[+0.23, +3.47]$ \\
+    2nd model & Full rule & $-0.015$ $[-0.033, +0.004]$ & $312 \to 297$ & $313 \to 291$ & $0 \to 16$ & $1 \to 10$ & $+1.62$ $[-0.46, +3.70]$ \\
+     & Additions & & & $313 \to 295$ & $0 \to 12$ & $1 \to 10$ & $+0.69$ $[-1.16, +2.78]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Our own judge, given the question.} After seeing the results above, we wrote a second plan and scored the same 2,493 answers from the first model again with our entailment model. The passage stayed the premise, and the hypothesis became the question followed by the answer. Its first choice is then the edit in layer 23 with $\alpha = 8$ and $k = 32$, which lost six correct answers, the most of any candidate, and the edit that we had chosen comes second. Its correlation with the rated changes drops to 0.39 $[0.13, 0.69]$. Its average is inconclusive in Study~1, at $+0.031$ $[-0.010, +0.072]$, and on the 97 earlier facts, at $+0.032$ $[-0.018, +0.083]$. In Study~2 it falls by 0.039 $[0.004, 0.075]$. We did not run this variant on the second model. One wording was tried.
+

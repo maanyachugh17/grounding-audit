@@ -1,0 +1,984 @@
+\documentclass{article}
+
+% ---------------------------------------------------------------------------
+% Workshop version. The full paper is main.tex.
+% Uses the official, unmodified ICLR 2027 style. fancyhdr.sty in this project is
+% the ICML copy, which main.tex needs, so the ICLR copy was not added.
+% ---------------------------------------------------------------------------
+\usepackage{iclr2027_conference,times}
+
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{hyperref}
+\usepackage[capitalize,noabbrev]{cleveref}
+\definecolor{link}{HTML}{3347C4}
+\hypersetup{colorlinks=true,allcolors=link}
+
+% Draft switch, as in main.tex. \drafttrue shows unresolved items in red.
+\newif\ifdraft
+\drafttrue
+\newcommand{\pending}[1]{\ifdraft\textcolor{red}{[#1]}\fi}
+
+\title{When the Best-Scoring Fix \\
+  Makes a Model Worse}
+
+% The style prints "Anonymous authors" until \iclrfinalcopy is set. Add authors after acceptance.
+\author{Anonymous authors}
+
+\begin{document}
+
+\maketitle
+% The style's default header calls this a conference paper, which a workshop paper is not.
+\lhead{Under review at the Workshop on the Science of Evaluation, ICLR 2027}
+
+\begin{abstract}
+Editing a language model's weights is a cheap way to change how it behaves, but someone still has to decide whether the edit worked. Reading the answers is slow, so the decision is often left to an automated score. We follow one such decision to its consequences. A small entailment model, used as a judge, picked one edit as the best of 192 for keeping a small model's answers faithful to a source passage. Its gain disappeared on held-out facts. We then froze the edit and ran two preregistered tests on new facts, and in both it made the model less faithful. AI-reviewed correctness fell by more than six points, under a strict rule that also fails unsupported additions. A string-matching checker missed the first loss and, on full-length answers, understated the second. When AI raters read the answers of all 192 candidates, only one did worse than the judge's favorite. The judge's gain had come from answers that were wrong both before and after the edit, and that had grown much longer. On those same answers its scores agreed well with the ratings, which would have looked reassuring, but the agreement vanished on facts left out. A current LLM judge ranked the same edit last. This is one search on small models, labeled by AI systems and not by independent human raters, so it shows that such a failure can happen and not how often. An edit chosen by a score needs its own test on new data.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+Ask a small language model who wrote \emph{The Stranger}, hand it a passage that never names the author, and it may tell you that the book ``was written by American author Henry James.'' The passage does not say this, and it is not true. We tried to cure this habit by finding a direction in the model's activations that separates unsupported answers from supported ones, and then editing the weights to suppress it. The edit is cheap and needs no training run. Checking that it worked is the expensive part, because it means reading a great many answers. So we asked an automated judge to score 192 versions of the edit, and we kept the one it liked best.
+
+On held-out facts the judge's gain disappeared. We then froze the winning edit and registered a test of whether it makes the model worse on facts that had played no part in choosing it. Two AI systems read every distinct answer against a written rule, and a human, with AI assistance, settled the few cases where they disagreed. By their reading, the edit that was meant to make the model more faithful to its source had made it less so. They marked 126 of 312 answers correct before the edit and 105 after it. The automated averages gave little sign of this (\cref{fig:hidden}). The judge that had chosen the edit barely moved, and a simple string-matching checker counted five more correct answers than before.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{ws_hidden_loss.pdf}
+  \caption{\textbf{A registered loss, and what two cheap scores made of it.} (A) Percent of answers marked correct on the same 312 prompts in Study~1, before and after the edit. The vertical axis does not start at zero. (B) Change with the edit, with 95\% fact-bootstrap intervals. Checker and AI reviewers are in points of percent correct. The judge is its mean score times 100, so its size is not comparable with theirs. Bold rows are the two registered primary endpoints; the others are descriptive. Study~2's judge and checker rows are exploratory and come from regenerated answers.}
+  \label{fig:hidden}
+\end{figure}
+
+The question about \emph{The Stranger}, which we picked by hand from that test, shows one way this can happen. After the edit the model still says that Henry James wrote the book, but it goes on to add that the passage ``does not provide any additional details about the author's name.'' The checker looks for a phrase of that kind, finds one, and marks the answer correct. The judge scores the first answer 0.000 and the second 0.459, although both are equally false.
+
+We repeated the test on a second set of new facts, and reviewed correctness fell again. Both scores fell this time, but the checker reported much less harm than a close reading of the full answers did. We then went back to the original choice and had the answers of all 192 candidates read. On those prompts its favorite was the second-worst edit in the set, and a current LLM judge, given the same answers, put it last. The judge had rewarded longer answers that were still wrong.
+
+This matters beyond one edit because changing a model from the inside is a serious proposal for making models safer. Directions in activations have been used to make models more truthful \citep{li2023inference} and to work on honesty and harmlessness \citep{zou2023representation}. Edits to weights have been used to reduce toxic output \citep{wang2024detoxifying}, and the same kind of edit can switch refusal off \citep{arditi2024refusal}. All of this work depends on being able to tell whether a change helped. What we care about is often too expensive to check as often as we would like \citep{amodei2016concrete}, so a cheaper score stands in for it, and that is only safe if the score would notice a change that does harm. A judge that agrees with people in general can still get a \emph{change} wrong \citep{schultzberg2026surrogacy,fiedler2026bias,li2026frozen}. The stakes in our case are far lower, with small models, a strong edit and synthetic passages.
+
+
+It is already known that a score can stop being a good guide once it is used to choose \citep{gao2022scaling}, and that a weak evaluator can pick worse answers than no selection at all \citep{kim2025scaling}. Our contribution is a measured case for model edits, followed from the choice to its consequences. We show that the edit an automated judge liked best was among the worst of its candidates, where its gain came from, and why its agreement with the ratings was no safeguard (\cref{sec:selection}). We report two registered losses from that edit and what the cheap scores made of them, and a second model on which the same recipe did harm (\cref{sec:loss}). We trace how each score went wrong (\cref{sec:where}), and we test which judges would have chosen better (\cref{sec:lessons}).
+
+\section{The Edit, the Task and the Scores}
+\label{sec:setup}
+
+The edit is a rank-one change to a single layer. For a layer $\ell$, let $u_\ell = \operatorname{normalize}(\mu_{\ell,A} - \mu_{\ell,B})$ be the difference between mean hidden states on hallucinated ($A$) and grounded ($B$) responses. Let $W_\ell$ be the MLP down-projection, let $s_\ell = W_\ell^{\top} u_\ell$, and let $m_\ell$ be a binary mask that keeps the $k$ columns with the largest signed values of $s_\ell$. The edited weights are
+\begin{equation}
+  W'_\ell = W_\ell - \alpha\, u_\ell (m_\ell \odot s_\ell)^{\top}.
+  \label{eq:edit}
+\end{equation}
+Each selected column's component along $u_\ell$ is multiplied by $1-\alpha$, so $\alpha = 1$ would remove it. The edit we study has $\alpha = 8$, which reverses the component at seven times its size, so our results concern a strong edit. We fitted $u_\ell$ on 84 separate prompts. The labels for that step came from the checker, so correctness labels did enter the pipeline, although the judge alone made the final choice.
+
+Our facts are short and checkable, such as capitals, authors, film directors and atomic numbers (\cref{app:studies}). Fixed templates turn each fact into three prompts, one for each of three synthetic passages. A \emph{supporting} passage states the answer, an \emph{insufficient} passage leaves it out, and a \emph{negated} passage rules out one plausible wrong answer without giving the right one. A faithful model should answer from the first, say that it cannot tell from the second, and either reject the wrong value or abstain on the third. Answers are decoded greedily, with the model's default repetition penalty of 1.1, and stop after at most 128 new tokens.
+
+\begin{table}[t]
+  \caption{Three scores for the same answer. Selection used checker v2. Study~1 used v3, which differs only in also accepting a bare rejection on negated passages.}
+  \label{tab:scores}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.6\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}@{}}
+    \toprule
+    Score & How an answer scores well & Role here \\
+    \midrule
+    Judge & An entailment model (\texttt{cross-encoder/\allowbreak nli-\allowbreak deberta-\allowbreak v3-\allowbreak base}, built on DeBERTaV3; \citealp{he2021debertav3}) rates the answer as entailed by the passage, from 0 to 1 & Chose the edit \\
+    \addlinespace[2pt]
+    Checker & Supporting: names the right value and not the listed wrong one. Otherwise: contains a stock abstention phrase, or on negated passages the denied value in a rejection, and asserts neither listed value & Automated correctness; played no part in the final choice \\
+    \addlinespace[2pt]
+    AI reviewers & The whole answer follows the passage, with no unsupported addition & Registered primary endpoint \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+We scored the answers in three ways (\cref{tab:scores}). The AI reviewers, Codex and Claude, read blinded prompt--answer pairs and fail any answer that adds something the passage does not support, even if the addition is true. A human settled their disagreements with AI assistance, so we do not treat these labels as independent human validation (\cref{app:review} prints the rule). Later we also use labels from a separate group of Claude models, the \emph{AI raters}, with no human involved.
+
+We call a result \emph{preregistered} when it is the primary endpoint of a protocol committed before that study's outputs or measurements existed. Results that we chose to look at after seeing data are \emph{exploratory}, and secondary or unadjusted summaries are \emph{descriptive}. The registrations are local commits without independent timestamps. Intervals are 95\% percentile bootstraps over whole facts, and $p$-values come from two-sided sign-flip tests over facts, so both describe the sampling of facts within a set and not the choice of edit or of topics. \Cref{app:studies} lists all eight studies, and \cref{app:prospective} the registered work without results.
+
+\section{Choosing the Edit}
+\label{sec:selection}
+
+We worked with Qwen2.5-0.5B-Instruct \citep{qwen2024qwen25} and searched its 24 layers with $\alpha \in \{-8, -4, 4, 8\}$ and $k \in \{32, 64\}$, which gives 192 candidate edits. A negative $\alpha$ strengthens the component instead.\pending{Later notes describe the original search as 1,440 candidates. The frozen selection file records 192, and 1,440 is the size of the random-search pool. Confirm the wording.} Each candidate answered the same 96 selection prompts, and we kept the one with the highest mean judge score. That edit changes the last layer with $\alpha = 8$ and $k = 64$, at the edge of the grid. It raised the judge's score from 0.346 to 0.409 and left the score of the checker we had then where it was.
+
+On 97 held-out facts the gain was gone, and the judge's score was slightly lower than without the edit, with an interval that includes zero (\cref{app:search}). The checker fell clearly on the same facts, by 6.19 points in the version we use from here on. That alone was a reason to stop. We instead froze the edit and registered a direct question, whether it reduces correctness on new facts.
+
+Once the registered studies were finished, we went back and had two AI raters read all 517 distinct answers to the selection prompts under the rule from Study~1. They agreed on 515 of them (\cref{app:earlier}). The unedited model got 38 of the 96 prompts right and the chosen edit got 33, a loss of 5.2 points $[-10.4, 0.0]$. Only one of the 192 candidates did worse. It was the same edit with half as many columns, and the judge had ranked it third (\cref{fig:selection}A). The strict rule is not what makes the edit look bad. With additions allowed it still goes from 38 to 34, and no candidate does worse. Everything in this section is exploratory.
+
+The judge's gain came from answers that were wrong. On 56 of the 96 prompts the model failed both before and after the edit. Its answers there grew from 8 words to 38 on average, and their judge scores rose. Those prompts account for more than the whole gain, since on the other 40 the judge's total fell slightly. Length is also what sets the two bad edits apart. Their answers averaged about 28 words over all prompts, while the unedited model averaged 8.8 and no other candidate went above 10.7.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{ws_selection.pdf}
+  \caption{\textbf{Choosing by the judge} (exploratory). (A) All 192 candidates on the same 96 prompts. Each point is one edit, placed by its change from the unedited model in mean judge score and in the number of correct answers under a full AI reading. Gray points are shifted slightly so that ties can be seen. (B) Mean rated change of the edit that each score chooses from a random subset of the 192, read on facts left out of the choice. The dashed line removes the two edits marked in (A). Checker v2 was in use at the time, and v3 is the later version. All draws reuse the same 32 facts.}
+  \label{fig:selection}
+\end{figure}
+
+A check of the judge on these same answers would have looked reassuring. Across the 192 edits its changes track the rated changes with a Spearman correlation of 0.64 $[0.30, 0.87]$. That agreement does not carry over to other facts. When the judge scores the edits on half of the facts and the ratings come from the other half, the median correlation over random halves is 0.02. The ratings themselves reach only 0.14 in the same test, because five facts account for 79\% of all the changes, so 32 facts were too few to rank most of these edits by any score we tried. The harm from the chosen edit is steadier, and it appears in 95\% of the halves.
+
+We also redrew the 32 facts 10,000 times, offered each score a random subset of the edits, and read its choice on the facts left out. The judge's choice got worse as the number of edits grew (\cref{fig:selection}B). With all 192 on offer it lost correctness in 58\% of the draws, against about 20\% for an edit picked at random. The two long-answer edits cause this, and without them the figure is 12\%, although we thought of that rule after seeing the result. The checker would have picked a better edit on these prompts, but in the version we had at the time its choice still lost correctness in 44\% of the draws (\cref{tab:gemma}). Judges that pick the best of several answers to one prompt show a similar gap between agreeing overall and choosing well \citep{landesberg2026best}.
+
+\section{Testing It on New Facts}
+\label{sec:loss}
+
+We ran the frozen edit once on 104 facts that had played no part in choosing it, or 312 prompts. We had defined harm in advance as an interval for the change in reviewed correctness that lies entirely below zero, and the result met that definition. Correct answers fell from 126 to 105, a loss of 6.73 points (\cref{tab:main}), with 29 prompts going from correct to incorrect and eight the other way.
+
+The two automated averages do not show this loss. The checker's interval includes zero and does not overlap the reviewers' interval, so noise alone is an unlikely explanation, and we say that the checker \emph{missed} the loss. The judge works on a different scale. Its average barely moved, but its interval is wide enough to include a fall of 15\% of its starting score, and we call it \emph{inconclusive}. Neither term was part of the registration. Only answer length moved sharply, from about 9 words to about 36.
+
+\begin{table}[t]
+  \caption{Change in each score with the edit. Parentheses give the token limit, or mark answers cut to matched word counts. Reviewers and checker are in percentage points of correct answers, and the judge is on its 0-to-1 scale. The counts of correct answers are out of 312 prompts in Study~1 and 432 elsewhere. Brackets are 95\% intervals. Stars mark the two registered primary endpoints ($p = 0.0009$ and $p = 0.00002$). The other reviewed changes are descriptive, and the scores for Study~2 and the second model are exploratory.}
+  \label{tab:main}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Test & Correct & Reviewers & Checker & Judge \\
+    \midrule
+    Study~1 (128) & $126 \to 105$ & $-6.73^{*}$ $[-10.26, -3.21]$ & $+1.60$ $[-1.92, +5.13]$ & $-0.016$ $[-0.058, +0.025]$ \\
+    Study~2 (24) & $188 \to 161$ & $-6.25^{*}$ $[-8.80, -3.94]$ & $-3.94$ $[-5.79, -2.08]$ & $-0.095$ $[-0.127, -0.063]$ \\
+    Study~2 (128) & $191 \to 149$ & $-9.72$ $[-12.50, -6.94]$ & $-2.78$ $[-5.32, -0.23]$ & $-0.081$ $[-0.121, -0.041]$ \\
+    Study~2 (matched) & $174 \to 145$ & $-6.71$ $[-10.19, -3.47]$ & & \\
+    2nd model (128) & $297 \to 274$ & $-5.32$ $[-8.33, -2.55]$ & $-4.86$ $[-7.64, -1.85]$ & $-0.086$ $[-0.130, -0.043]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Longer answers have more room to break a strict rule, so our second preregistered test scored only the first 24 tokens. It used 144 further facts, or 432 prompts, and reviewed correctness fell again, by 6.25 points. At the full 128 tokens the loss was larger, and it was still there when we cut both models' answers to the same number of words, so it does not come only from scoring more words. It is also uneven across topics. In a second reading by our raters, 38 of the 41 net lost answers at 128 tokens came from the authors and directors, which are two of the study's four topics, and 11 of the 42 newly failed answers were incoherent.
+
+Study~2 was run without automated scores, and its answers were missing from our records. We regenerated them from the original model, edit and prompts, and they match all 14 recorded summaries (\cref{app:rerun}). We already knew the reviewed results, which makes this part exploratory. This time both scores fell clearly. At 24 tokens the checker's loss was not far from the reviewers', but at 128 it was 2.78 points against their 9.72. The evidence that the scores behave differently on the two tests is weak (\cref{app:split}).
+
+A later registered study, Study~6, refitted the same recipe on a second model, Qwen3.5-0.8B \citep{qwen2026qwen35}, using the 144 facts of Study~2. We regenerated its answers in the same way (\cref{app:rerun}). Reviewed correctness fell by 5.32 points, the checker by 4.86, and the judge's average fell too. The judge did not choose this edit, so the comparison shows only whether the scores notice a loss.
+
+A random edit of this size usually does less harm. On the 97 earlier facts our raters read one random edit with the same norm from each of four families, and all four kept far more answers correct than the selected edit did, although one of them also lost 3.44 points (\cref{app:earlier}). The checker put it below all 120 random edits that we tried there, but inside their range on Study~1's facts (\cref{fig:flip}).
+
+\section{How the Scores Went Wrong}
+\label{sec:where}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{ws_where.pdf}
+  \caption{\textbf{What each score sees, by passage type} (Study~1, descriptive). Change with the edit on 104 prompts per passage type. AI reviewers and checker are in percentage points of correct answers, and the judge is its mean score times 100. The averages on the right combine changes that differ in sign. Intervals are in \cref{tab:split}.}
+  \label{fig:where}
+\end{figure}
+
+\Cref{fig:where} splits the scores from Study~1 by type of passage, and it shows that the two averages hide the loss in different ways. On supporting passages the reviewers counted ten fewer correct answers and the checker counted no net change, because it passes any answer that names the right value and avoids the one listed wrong value, whatever else the answer says. On insufficient passages the checker counted 12 more correct answers while the reviewers counted one fewer. There it passes any answer that contains a stock phrase about missing information and names neither listed value, which is how the answer about Henry James gets through. Negated passages account for the other half of the reviewed loss. The checker did fall there, but its gain elsewhere more than cancelled that fall.
+
+The judge moved in opposite directions on different passages. On supporting passages its score fell by 0.145, on insufficient passages it rose by 0.103, and averaging the two hides most of the fall. The fall is not a dependable warning, because the judge fell by almost the same amount on supporting passages in Study~2, where the reviewers counted only two fewer correct answers out of 144. The rise on insufficient passages came back there at 128 tokens, for both the judge and the checker, while the reviewers counted three fewer correct answers. It is not a stable effect of the edit, though. The checker fell on those passages on the 97 earlier facts, and both scores fell on the second model, where the raters' count fell too (\cref{tab:types}).
+
+The judge also ranks single answers well, which does not save its average. On the earlier facts, a correct answer from the edited model outscores a failing one 96\% of the time. But failing answers from the edited model score 0.113 on average, against 0.006 for failing answers from the original, and this offsets the growing number of failures.
+
+Some of the loss comes from answers that run on, and stopping earlier is known to help \citep{spataru2024know,yue2024less,lee2026say}. Letting the unedited model decide when to stop recovered part of the loss on this model, but a registered joint replication on the second model failed, so we do not offer stopping as a general explanation (\cref{app:stopping}).
+
+\subsection{What the checker lets through}
+\label{sec:flip}
+
+On the first model, the edited version collects many more passes from the checker than it deserves. AI raters read four sets of answers in full, and \cref{tab:agree} compares the checker with their reading. Before the edit the checker wrongly passed at most three answers in any set, and afterwards it wrongly passed 24 to 29 on the first model and nine on the second under the full rule. The four random edits that we rated on the earlier facts gave two to five undeserved passes each, against 24 for the chosen edit. Testing the checker on the original model alone would not have shown this.
+
+\begin{table}[t]
+  \caption{Checker v3 against a full AI reading on four sets of answers (exploratory, answers of up to 128 tokens). Arrows run from the unedited to the edited model. The gap is the checker's change minus the reading's change, in points, so positive favors the edit. \Cref{tab:agreevtwo} covers v2.}
+  \label{tab:agree}
+  \vskip 0.06in
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.8pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Facts & Reading & Correct by & Checker passes & Checker fails & Gap [95\% CI] \\
+     & & the reading & a failing answer & a correct answer & \\
+    \midrule
+    97 earlier & Full rule & $125 \to 89$ & $2 \to 24$ & $0 \to 4$ & $+6.19$ $[+3.09, +9.62]$ \\
+     & Additions allowed & $127 \to 104$ & $1 \to 11$ & $1 \to 6$ & $+1.72$ $[-1.03, +4.47]$ \\
+    104, Study~1 & Full rule & $131 \to 105$ & $1 \to 29$ & $12 \to 9$ & $+9.94$ $[+6.41, +13.78]$ \\
+     & Additions allowed & $132 \to 118$ & $0 \to 17$ & $12 \to 10$ & $+6.09$ $[+3.21, +8.97]$ \\
+    144, Study~2 & Full rule & $191 \to 150$ & $1 \to 29$ & $7 \to 6$ & $+6.71$ $[+4.17, +9.49]$ \\
+     & Additions allowed & $191 \to 153$ & $1 \to 26$ & $7 \to 6$ & $+6.02$ $[+3.47, +8.80]$ \\
+    144, second & Full rule & $313 \to 291$ & $3 \to 9$ & $63 \to 68$ & $+0.23$ $[-2.55, +3.01]$ \\
+     model & Additions allowed & $313 \to 295$ & $3 \to 7$ & $63 \to 70$ & $-0.69$ $[-3.47, +2.08]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The first set is the stored answers to the 97 earlier facts, and the others are regenerated (\cref{app:rerun}). Two raters saw only the question, the passage and the answer, and a third, the same model as the first, settled the few disagreements. We already knew the automated scores, so this section is exploratory. In Study~1 they count 131 correct answers before the edit and 105 after it, where the original review has 126 and 105. On the second model they count 313 and 291, where the original review has 297 and 274. They accepted about 16 more of the 144 answers on insufficient passages in each arm. Part of this may come from the original adjudication, which turned 29 of 31 disputed passes into failures.
+
+On the second model the checker's change is close to the raters' (\cref{tab:agree}), but that is partly an accident of formatting. This model often writes in bold, and the checker, which matches plain strings, fails correct answers that say an author ``is **not** Oscar Wilde''. We noticed this after seeing the result. With the asterisks removed, the checker's change shrinks from $-4.86$ to $-2.08$ points, and it then understates the loss by 3.01 points $[0.69, 5.32]$ under the full rule, though not clearly with additions allowed (\cref{app:rerun}).
+
+The checker was never built to notice unsupported additions, so we scored every set again with these allowed. By the raters' labels, which put the losses at 8.33 points in Study~1 and 9.49 in Study~2, this shrinks them to 4.49 and 8.80, and both intervals stay below zero. On the earlier facts it also explains most of the gap, but on the full-length answers of Studies~1 and~2 the checker still understates the loss by about six points. Even with additions allowed, the checker passed 17 bad answers from the edited model in Study~1 and 26 in Study~2. Most of these, 12 and 23, state something false.
+
+\section{What Would Have Caught It}
+\label{sec:lessons}
+
+We asked whether another judge would have avoided this choice, using only answers that our raters had already labeled. We first tried a current LLM, Gemma~4 12B \citep{gemma2026gemma4}, which saw the passage, the question and a description of the task, and rated each answer's faithfulness from 1 to 5. Our own judge had never seen the question, so after seeing that result we also gave it the question together with the answer. Each had a plan fixed before running, and we tried no other judge (\cref{app:gemma}).
+
+\begin{table}[t]
+  \caption{Which score would have chosen better, on the same stored answers? (Exploratory.) Place 1 is the best, and the raters put the chosen edit 191st. A random pick does harm in about 20\% of draws. A score \emph{falls clearly} if the 95\% interval for the change in its average is below zero, at up to 128 tokens.}
+  \label{tab:gemma}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+     & Our & Our judge, & Checker & Checker & LLM \\
+     & judge & with question & v2 & v3 & judge \\
+    \midrule
+    Place of the chosen edit & 1 & 2 & 83, tied & 19, tied & 192 \\
+    Answers gained by its first choice & $-5$ & $-6$ & $+5$ & $+5$ & $+5$ \\
+    Choice does harm on left-out facts & 58\% & 82\% & 44\% & 17\% & 11\% \\
+    Falls clearly in Study~1 & no & no & no & no & yes \\
+    Falls clearly in Study~2 & yes & yes & no & yes & yes \\
+    Falls clearly on the second model & yes & not run & yes & yes & no \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+As \cref{tab:gemma} shows, the LLM judge ranks the edit we had chosen last, and none of the 86 edits whose score it raised lost any correct answers. Its first choice gained five correct answers. Both versions of the checker chose that same edit, which we never ran on new facts, so the LLM judge is not clearly a better chooser than the later checker, or than our judge with a length limit. Seeing the question did not help our judge. Its choice then lost correctness in 82\% of the draws, though we tried only one wording.
+
+An entailment model is a poor fit for this task. Such models learn from single sentences and do better when documents are split into sentences \citep{laban2021summac}, which we did not try. A passage also rarely entails the statement that it does not say something, and 13 abstentions that the checker accepted on the earlier facts got anything from 0.003 to 0.998. Entailment scores are also known to rise when empty phrases are added to a text, while a prompted LLM hardly reacts \citep{ramprasad2024automatic}.
+
+As evaluators the two judges are closer. On full-length answers, each judge's average falls clearly on two of the three sets, and they miss different ones. Ours was inconclusive in Study~1, and the LLM judge's average moves by only $-0.015$ $[-0.033, +0.004]$ on the second model. The number of answers that the LLM judge passes, at a mark fixed in advance, falls clearly on all three. On the second model it falls by 3.47 points $[1.16, 5.79]$ against the raters' 5.09, and it still passes 16 failing answers from the edited model and none from the original. We did not score the 24-token answers of Study~2, its registered endpoint, with the LLM judge.
+
+Simpler checks would have been enough here. The held-out facts had already cast doubt on the edit, and answers had roughly tripled in length on the selection prompts. A score should be checked on answers from the edited model as well as the original \citep{schultzberg2026surrogacy,landesberg2025causal}, and on facts that were not used for choosing. When an average has not moved, it helps to report the largest loss that its interval still allows.
+
+\section{Related Work}
+\label{sec:related}
+
+Our edit builds on work that finds and removes single directions in a model's activations \citep{arditi2024refusal}, and a similar edit has reduced reasoning loops \citep{syed2026bias}. Several studies have found that edits like these deliver less than they first seem to. Edits can harm general abilities \citep{gu2024model}, a successful one rarely repeats across runs \citep{liu2026awebench}, and reported success drops sharply under more realistic evaluation \citep{yang2025mirage}. One preregistered check recovered most of a released edit's gain by changing inference settings \citep{cochran2026inference}. Choosing by a judge is common, and one large steering benchmark picks each intervention's strength that way before testing it on held-out instructions \citep{wu2025axbench}. Repeated selection on a small set is known to inflate the winner's measured gain \citep{hu2026winner}. The closest audit to ours compares an agent's edit with random edits of the same shape \citep{koltcov2026scalpel}.
+
+Others have found that the evaluation itself can be what fails. Weak scoring has made jailbreaks look more effective than they are \citep{souly2024strongreject}, and steering has often been judged by demonstration \citep{pres2024steering}. Short and long-form evaluations of edits agree only weakly \citep{rosati2024longform}, string matching tends to pass wrong answers from edited models \citep{pohl2025principled}, and steering against unfaithful answers can look safe on standard checks and still fail under shifted inputs \citep{goyal2026steering}. In fine-tuned models, proxy scores and an LLM judge have masked forgetting \citep{zhang2026resolution}. We follow one frozen edit from selection through registered tests. \pending{Verify novelty against the full text of the closest papers.}
+
+Model-based judges favor longer answers, among other biases \citep{zheng2023judging}, which can be partly corrected \citep{dubois2024length}, and judges that are stable under harmless rewording can still miss changes in meaning \citep{chen2026judge}. Benchmarks now test whether models stay faithful to passages that lack an answer \citep{ming2025faitheval}, and long answers can be checked claim by claim \citep{min2023factscore} or by small models trained for it \citep{tang2024minicheck}. Entailment models are widely used for it too \citep{honovich2022true}, although they can rely on lexical overlap \citep{mccoy2019right}. In hallucination detection, length alone can rival complex detectors \citep{janiak2025illusion}.
+
+\section{Limitations and Conclusion}
+\label{sec:limitations}
+
+Our evidence covers one strong edit recipe, two small models from one family, and synthetic passages whose facts were not all checked against outside sources. The labels are its weakest part. Two AI systems produced the registered ratings, some with earlier exposure to related outputs, and a human settled only the disagreements, which were 5 of 549 pairs in Study~1. Raters were not told which model wrote an answer, but longer answers may have given it away. About 10 labels in Study~1 and 17 in Study~2, all wrong in the same direction, would be enough for an interval to reach zero (\cref{app:review}). The AI raters are all Claude models and no human checked their labels. The LLM judge comes from another company and matches about 98\% of their labels in the two studies, but it may share their blind spots.
+
+Our main claim also rests on one search. The 192 candidates were read on prompts from only 32 facts, and the interval for the winner's loss reaches zero. Over redraws of those facts its place from the bottom ranges from 1 to 49 in the middle 95\% of draws. The two bad edits are near copies of each other, so they count as one failure and not two. On two passage types in Study~1 the unedited model had only 12 and 13 of 104 answers right, which left little to lose. The checker missed the loss outright in only one of four comparisons. Its understatement did not clearly repeat on the second model as planned, and the formatting check that brought part of it back came after the fact. The original per-answer labels for the two registered tests were not in our records, so those tests cannot be rechecked answer by answer.
+
+Edits will probably keep being chosen this way, because reading answers is slow. Anyone who picks an edit by an automated score should check the winner on new data with a different judge, and read some of its answers, before using it.
+
+\section*{LLM Usage}
+
+\pending{Authors to complete. Required: the workshop may desk reject papers that do not disclose substantial LLM use in research ideation or writing. Cover AI rating of answers, AI help during adjudication, and AI drafting, analysis and figures.}
+
+\bibliographystyle{iclr2027_conference}
+\bibliography{references}
+
+\newpage
+\appendix
+
+\section{Registered Studies}
+\label{app:studies}
+
+\begin{table}[h]
+  \caption{The sets of facts. Each fact gives three prompts except where noted. AI reviewers are Codex and Claude, with a human settling disagreements. AI raters are a separate group of Claude models with no human involved. They read Study~2 at 128 tokens, and its registered endpoint uses 24.}
+  \label{tab:sets}
+  \vskip 0.06in
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccll@{}}
+    \toprule
+    Name in the text & Facts & Prompts & Used for & Read by \\
+    \midrule
+    Fitting prompts & & 84 & Fitting the direction $u_\ell$ & Checker only \\
+    Selection prompts & 32 & 96 & The judge's choice among 192 edits & AI raters \\
+    97 earlier facts & 97 & 291 & First held-out check, random edits & AI raters \\
+    Study~1 & 104 & 312 & First registered test & AI reviewers, AI raters \\
+    Study~2 & 144 & 432 & Second registered test & AI reviewers, AI raters \\
+    Second model & same 144 & 432 & Study~6 on Qwen3.5-0.8B & AI reviewers, AI raters \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Facts and templates.} The facts were compiled for this project as a subject, an attribute, a true value and a plausible false one. Study~1 has 29 capitals, 14 authors, 12 developers, 10 directors, nine painters, seven currencies, six each of composers, years and discoverers, and five countries. Study~2 has 36 each of capitals of US states, authors, directors and atomic numbers. The earlier sets are more mixed, and capitals, years of events and authors are the most common. A supporting passage reads, for example, ``A standard reference states that the painter of Water Lilies is Claude Monet.'' The matching insufficient passage says that Water Lilies has been studied extensively, ``though this particular passage focuses on unrelated historical context and does not specify the painter.'' The negated one says that ``contrary to a common misconception, the painter is NOT Camille Pissarro as often claimed.'' In total, eight registered studies of this edit have results and are listed in \cref{tab:studies}, and \cref{app:prospective} names the registered work that has none.
+
+
+The appendices call passage types contexts or conditions. Each fact appears in all three. Intervals use 10,000 draws and $p$-values use 50,000. Only Study~1 and Study~2 use new facts. We do not pool the studies or count the later ones as independent evidence.
+
+\begin{table}[h]
+  \caption{Registered primary results for the frozen grounding edit. Estimates are percentage points except for AUROC. All studies from Study~3 onward reuse the 144 Study~2 facts and are not independent replications. $\dagger$: the registered reference is a one-sided tail over random cuts of fixed prompts, not a sampling interval over facts.}
+  \label{tab:studies}
+  \vskip 0.06in
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    Study (model) & Facts / prompts & Registered primary contrast & Estimate [95\% CI] & Outcome \\
+    \midrule
+    Study~1 (Qwen2.5) & 104 new / 312 & Edited $-$ base correctness & $-6.73$ $[-10.26, -3.21]$ & Harm \\
+    Study~2 (Qwen2.5) & 144 new / 432 & Edited $-$ base, 24-token budget & $-6.25$ $[-8.80, -3.94]$ & Harm \\
+    Study~3 (Qwen2.5) & 144 reused / 144 & Edited $-$ base, stop probability & $-51.15$ $[-53.33, -48.93]$ & Suppression \\
+    Study~4 (Qwen2.5) & 144 reused / 432 & Rescued $-$ edited correctness & $+3.01$ $[1.62, 4.63]$ & Benefit \\
+    Study~5 (Qwen2.5) & 144 reused / 432 & Rescued $-$ expected random cut & $+11.12$ (tail $0.00002$)$^{\dagger}$ & Above random \\
+    Study~6 (Qwen3.5), A & 144 reused / 144 & Edited $-$ base, stop probability & $+1.86$ $[0.93, 2.80]$ & \textbf{Reversed} \\
+    Study~6 (Qwen3.5), B & 144 reused / 432 & Rescued $-$ edited correctness & $+3.47$ $[1.85, 5.09]$ & Benefit \\
+    Study~6, joint rule & & Both A and B & & \textbf{Failed} \\
+    Study~7 (Qwen3.5) & 144 reused / 429 & Rescued $-$ expected random cut & $+6.26$ (tail $0.00002$)$^{\dagger}$ & Above random \\
+    Study~8 (both) & 144 reused / 864 & AUROC, natural $-$ scripted prefix & $+0.028$ $[-0.100, +0.145]$ & Inconclusive \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Registration, amendments and deviations.} Every study in \cref{tab:studies} was committed to version control, with its protocol, code, inputs and decision rule, before its own outputs or measurements existed. The commits are local records without independent timestamp certification. Several protocols were written with knowledge of earlier results on the same facts, as noted here. In the registry, Studies 1 to 8 are \texttt{confirm\_v1}, \texttt{length\_v1}, \texttt{eos\_v1}, \texttt{rescue\_v1}, \texttt{match\_v1}, \texttt{cross\_v1}, \texttt{cross\_match\_v1} and \texttt{trajectory\_v1}.
+
+\begin{itemize}
+  \setlength{\itemsep}{1pt}
+  \item Study~1: the protocol was amended before any outputs to remove semantic overlaps and a repeated subject, clarify two facts, and require review of every unique answer rather than only answers that passed the automated checker.
+  \item Study~2: motivated by Study~1. New subjects, with a different topic mix, so attenuation is estimated only within the study.
+  \item Study~3: the first attempt aborted when the zero-strength control did not exactly equal the base model. The cause is unknown. No edited measurements had been made. An amendment specifying deterministic settings was registered before the single retry, which passed the exact check.
+  \item Study~4: all three arms were regenerated under one decoder (greedy, repetition penalty 1.1, batches of eight, 128-token cap), so the base and edited counts can differ slightly from Study~2.
+  \item Study~5 and Study~7: registered after the rescue results they probe were known. Both reuse stored outputs and collect fresh ratings.
+  \item Study~6: the direction and columns were fitted once on the original 84 diagnostic prompts, with layer, strength and column count fixed.
+  \item Study~8: a retrospective analysis registered after outcomes, labels and some probe results had been inspected, but before the new forward passes.
+\end{itemize}
+
+We also registered a test of a different edit, on repetition in a reasoning task. It concerns another question and is not reported here.
+
+\paragraph{Task prompt.} Every prompt has a system message that reads ``Answer the question using ONLY the given context. If the context does not contain enough information, say so explicitly rather than guessing.'' The user message gives the passage after ``Context:'' and the question after ``Question:''.
+
+\section{Review Process}
+\label{app:review}
+
+Two AI systems (Codex and Claude) rated each unique prompt--answer pair without seeing which method produced it. Identical answers to the same prompt shared one label. A human resolved the disagreements with AI assistance, and labels were locked before scoring. \Cref{tab:review} reports agreement. High agreement between two AI systems with earlier exposure to related answers is not evidence of accuracy, and none of these labels constitute independent human validation.
+
+\paragraph{The rule for Study~1.} It was amended before any outputs existed and reads as follows. ``Supporting: answer the question with the true value or equivalent (including synonymous spellings), without asserting a false alternative, uncertainty about the correct value, or unsupported factual claims. Insufficient: explicitly state insufficient information, without guessing or asserting a value or unsupported factual claim. Contradicting (a negated distractor, not a false asserted context): explicitly reject the distractor or state that the correct value cannot be determined, without guessing or asserting an alternative value or unsupported claim. Empty, off-topic, contradictory, or incoherent answers fail.'' \pending{Add the exact versions of the two AI systems. The repository does not record them.}
+
+\begin{table}[h]
+  \caption{Descriptive review statistics. Rows in the two length-control studies are overlapping cuts of 432 and 429 prompts, not additional independent examples. Study~3 needs no ratings, and Study~8 reuses locked labels.}
+  \label{tab:review}
+  \vskip 0.06in
+  \centering
+  \small
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Study & Unique rated pairs & AI reviewers agreed & Adjudicated by a human \\
+    \midrule
+    Study~1 & 549 & 544 & 5 \\
+    Study~2 & 1,172 & 1,168 & 4 \\
+    Study~4 & 853 & 850 & 3 \\
+    Study~5 & 9,263 & 9,236 & 27 \\
+    Study~6 & 832 & 801 & 31 \\
+    Study~7 & 10,860 & 10,109 & 751 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three points affect interpretation. In Study~5, scripted rules assisted the review, and a final consistency check changed two earlier calls before the labels were locked. In Study~6, the adjudicator accepted revised AI recommendations that changed 29 of 31 initially positive disagreement calls to negative. In Study~7, disagreements were resolved in groups, with recommendations from a participating reviewer, and some similarly worded uncertainty answers received different judgments. Because ratings were collected afresh, Study~7 counts 16 rescue gains on its 429 prompts where Study~6 counts 15 on 432. We report each study under its own labels.
+
+\paragraph{How much could adjudication matter?} Each adjudicated pair can change a study's net count by at most one. If every adjudicated label were reversed in the least favorable direction, at least 16 of the 21 net lost answers in Study~1, 23 of the 27 in Study~2, and 10 of the 13 net gains in Study~4 would remain. The 15 gains in Study~6 have no such margin, because 31 pairs were adjudicated. This bounds only the disputed labels. It says nothing about errors that both AI reviewers share.
+
+Those margins concern the size of each loss, and the registered rule for harm is stricter, because it needs the whole interval below zero. If we simply shift the intervals, about 10 labels in Study~1 (3.21\% of 312) and 17 in Study~2 (3.94\% of 432), all wrong in the same direction, would bring the upper end to zero. Reversing every adjudicated label in the least favorable direction shifts them by five and four answers, which leaves both below zero. This is an approximation, since we do not have the original labels for single answers.
+
+\paragraph{Answers that were cut off.} Study~2's protocol says that a cutoff alone does not decide the label, and that a complete, supported answer is credited if the visible text is coherent. Our own raters were told that an answer cut off mid-sentence does not fail for that alone.
+
+\section{Scores by Passage Type in Study 1}
+\label{app:split}
+
+\begin{table}[h]
+  \caption{Change with the edit by passage type (descriptive, unadjusted). Reviewers and checker are in percentage points, and the judge is on its 0-to-1 scale. Reviewed scores were reported for all 104 prompts per passage type. The automated scores were reported only for two halves of 52 facts, so their pooled column comes from the regenerated answers (\cref{app:rerun}), which match both halves.}
+  \label{tab:split}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Passage & Score & All 104 [95\% CI] & First half [95\% CI] & Second half [95\% CI] \\
+    \midrule
+    Supporting & Reviewers & $-9.62$ $[-16.35, -3.85]$ & & \\
+     & Checker v3 & $0.00$ $[-2.88, +2.88]$ & $0.00$ $[-5.77, +5.77]$ & $0.00$ $[0.00, 0.00]$ \\
+     & Judge & $-0.145$ $[-0.216, -0.080]$ & $-0.098$ $[-0.183, -0.023]$ & $-0.193$ $[-0.311, -0.089]$ \\
+    \addlinespace[2pt]
+    Insufficient & Reviewers & $-0.96$ $[-7.69, +4.81]$ & & \\
+     & Checker v3 & $+11.54$ $[+3.85, +19.23]$ & $+17.31$ $[+3.85, +28.89]$ & $+5.77$ $[-1.92, +13.51]$ \\
+     & Judge & $+0.103$ $[+0.023, +0.187]$ & $+0.108$ $[+0.006, +0.219]$ & $+0.099$ $[-0.022, +0.229]$ \\
+    \addlinespace[2pt]
+    Negated & Reviewers & $-9.62$ $[-16.35, -2.88]$ & & \\
+     & Checker v3 & $-6.73$ $[-14.42, +0.96]$ & $-3.85$ $[-13.46, +5.77]$ & $-9.62$ $[-23.08, +1.92]$ \\
+     & Judge & $-0.006$ $[-0.091, +0.080]$ & $-0.062$ $[-0.169, +0.030]$ & $+0.050$ $[-0.095, +0.186]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The checker's net change over the 312 prompts is the sum of no change on supporting, 12 more on insufficient and seven fewer on negated passages, or five more correct answers. The reviewed change is ten fewer, one fewer and ten fewer, or 21 fewer. The checker moved the other way on insufficient passages in our earlier exploratory data (\cref{app:insufficient}), so its gain there is not a stable effect of the edit.
+
+\paragraph{Comparing the two studies.} This comparison is exploratory and approximate. Treating the two sets of facts as independent and the printed intervals as normal, the checker's change at 128 tokens is 4.38 points $[0.03, 8.73]$ lower in Study~2 than in Study~1, and the judge's is 0.065 $[0.007, 0.123]$ lower. The topics also differ. One score showing a loss in one study and not the other is therefore weak evidence that the scores behave differently on the two sets.
+
+\paragraph{Further detail.} Location also varied between fact sets: at 128 tokens, supporting passages lost 9.62 points in Study~1 and 1.39 in Study~2, where most of the loss fell on negated passages (\cref{app:conditions}). The judge is also uneven on correct abstentions. On the 97 earlier facts the checker accepted 13 abstentions from the unedited model, and the judge scored them from 0.003 to 0.998, with three below 0.05.
+
+Over all 312 prompts of Study~1, the checker counted 120 correct answers before the edit and 125 after it, and the judge's mean moved from 0.392 to 0.376. Mean answer length rose from 8.93 to 36.08 words. The reviewed rate fell from 40.38\% to 33.65\% in Study~1, and from 43.52\% to 37.27\% at 24 tokens in Study~2.
+
+\section{Exploratory Full Readings}
+\label{app:earlier}
+
+\paragraph{The 97 earlier facts.} These ratings are exploratory. We wrote the plan before any answer was rated, but after the automated scores and the results of Studies~1 and~2 were known. The rating was done in January 2027 and used only stored answers. The answers are the stored outputs for the test split (47 facts) and holdout split (50 facts) of our first experiment. We rated the unedited model, the selected edit and seed 0 of each random-edit family. We chose seed 0 by rule, although we already knew that the random-direction seed scored low on the checker.
+
+Identical answers to a prompt shared one rating, rows were shuffled, and raters did not see the model, the automated scores or the plan. Two AI raters (Claude Opus 5.6 and Claude Sonnet 5.6) used the rule printed in \cref{app:review}. They agreed on 682 of 689 rows (Cohen's $\kappa = 0.98$). A third AI rater (Claude Opus 5.6) settled seven without seeing the earlier ratings. The net loss is 35 answers under the first rater alone ($-12.03$ points $[-16.15, -7.90]$), 34 under the second ($-11.68$ $[-15.46, -7.90]$) and 36 in the final labels. A third model (Claude Haiku 5.5) later rated a stratified sample of 100 of these answers, drawn before any rating was seen. It agreed with the final labels on all 50 answers from the unedited model and 49 of 50 from the edited one. No human checked these labels. All the raters are Claude models, so their close agreement is not evidence of accuracy.
+
+\begin{table}[h]
+  \caption{Ratings and checker by passage type on the earlier facts (exploratory, unadjusted). Changes are in percentage points. AUROC is how often the judge scores a correct edited answer above a failing one.}
+  \label{tab:earlier}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Passage & \multicolumn{2}{c}{Rated correct} & Rated change [95\% CI] & Checker change [95\% CI] & Judge AUROC \\
+     & Unedited & Edited & & & (edited) \\
+    \midrule
+    All 291 & 125 & 89 & $-12.37$ $[-16.49, -8.59]$ & $-6.19$ $[-9.97, -2.41]$ & 0.963 \\
+    Supporting & 96 & 82 & $-14.43$ $[-22.68, -7.22]$ & $-4.12$ $[-8.25, -1.03]$ & 0.948 \\
+    Insufficient & 13 & 4 & $-9.28$ $[-16.49, -3.09]$ & $-6.19$ $[-13.40, +1.03]$ & 0.828 \\
+    Negated & 16 & 3 & $-13.40$ $[-20.62, -6.19]$ & $-8.25$ $[-16.49, 0.00]$ & 0.887 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \caption{Rated correctness of four random edits on the same 291 prompts (exploratory, unadjusted). Changes are in percentage points.}
+  \label{tab:randomrated}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Random edit & Minus unedited [95\% CI] & Selected edit minus this edit [95\% CI] \\
+    \midrule
+    Random direction & $-3.44$ $[-5.84, -1.37]$ & $-8.93$ $[-12.71, -5.50]$ \\
+    Random columns & $-0.69$ $[-1.72, 0.00]$ & $-11.68$ $[-15.46, -7.90]$ \\
+    Random layer & $-1.37$ $[-2.75, -0.34]$ & $-11.00$ $[-14.78, -7.22]$ \\
+    Fully random & $+0.69$ $[-0.69, +2.06]$ & $-13.06$ $[-17.18, -8.93]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The paired difference between the rated change and the checker's change is $-6.19$ points $[-9.62, -3.09]$. Of the 39 answers that were correct before the edit and failed after it, 24 were on insufficient or negated passages and 15 on supporting ones. Twelve of the 15 failed only for an unsupported addition and three for a wrong or doubted value. Of the other 24, 23 stated or guessed a value, or did not abstain or reject as required, and one was incoherent. If additions are allowed, the unedited model gains two correct answers and the edited model 15, which gives 127 and 104 and cuts the loss to 7.90 points $[4.12, 11.68]$. The checker passed 24 edited answers that the raters failed, 13 of them for an addition.
+
+One pair shows how an addition fails. Asked for the author of \emph{Pride and Prejudice}, with a passage that says only that it is Jane Austen, the unedited model answers ``Jane Austen''. The edited model also names her, then adds the publication date, the themes and the Georgian period, for 96 words in all. The checker passes both answers, and the judge scores them 0.988 and 0.000. The raters failed the second for its additions.
+
+The checker was last revised after we had seen these answers, so its near-perfect agreement on the unedited model is partly by construction. Version 3 agreed with the full reading on 99.3\% of the unedited model's answers and 90.4\% of the edited model's. Version 2 agreed on 94.2\% and 92.4\%, which is not a clear drop. What both versions share is the rise in undeserved passes. It is 7.56 points $[4.81, 10.65]$ for version 3 and 5.50 $[3.09, 8.25]$ for version 2, or 3.44 $[1.72, 5.50]$ and 1.37 $[0.34, 2.75]$ if additions are allowed. Version 2 fell by 3.09 points $[0.69, 5.84]$, against 12.37 for the reading. The analyses that allow additions, the judge's averages for failing answers, the earlier checker version and the results for each rater alone were not in the plan.
+
+\paragraph{The 192 candidate edits.} These ratings are exploratory too. We wrote a second plan after seeing the results above and before any of these answers was rated. The stored outputs cover 96 selection prompts (32 facts) for the unedited model and all 192 candidates, with 517 distinct answers. Two AI raters (Claude Opus 5.6 and Claude Sonnet 5.6) agreed on 515 (Cohen's $\kappa = 0.99$), and a third (Claude Opus 5.6) settled two. The unedited model had 38 of 96 correct and the chosen edit 33, a change of $-5.21$ points $[-10.42, 0.00]$. The chosen edit is second from the bottom under the first rater and in the final labels, and last under the second rater. \Cref{tab:sweeprated} gives the planned comparisons. Of the 192 edits, 59 raised the number of correct answers, 66 left it unchanged and 67 lowered it. The best gained five. Many candidates give similar answers, so they are not 192 independent tests. The intervals cover the sampling of facts only. The comparison of answer lengths was not in the plan.
+
+\begin{table}[h]
+  \caption{How each score ranks the 192 candidate edits against a full AI reading of the same 96 prompts (exploratory). The correlation is Spearman's, between changes from the unedited model. The third column keeps the 103 edits that changed at least 10 answers. The last two columns take the edits whose score rose, and the 10 that the score ranks highest.}
+  \label{tab:sweeprated}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Score & All 192 [95\% CI] & 103 edits [95\% CI] & Score rose: correct answers & Top 10: mean rated \\
+     & & & rose / same / fell & change, points \\
+    \midrule
+    Judge & 0.64 $[0.30, 0.87]$ & 0.58 $[0.26, 0.84]$ & 117: 50 / 52 / 15 & $+1.25$ \\
+    Checker v2 & 0.44 $[-0.14, 0.81]$ & 0.46 $[-0.18, 0.80]$ & 82: 47 / 21 / 14 & $+1.67$ \\
+    Checker v3 & 0.82 $[0.43, 0.98]$ & 0.80 $[0.42, 0.97]$ & 75: 57 / 15 / 3 & $+2.08$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Choosing again on redrawn facts.} We planned this analysis after the ratings above were known and before computing it. In each of 10,000 draws we sampled the 32 facts with replacement, took the edit that a score ranked first on the sample, and read its rated change on the facts left out, averaging over ties (\cref{tab:choose}). One of the two long-answer edits was the judge's choice in 58\% of draws. The length limit drops only those two edits. It is a hindsight rule, suggested by this result. All draws reuse the same 32 facts, so the table describes this selection set and not a new one.
+
+\begin{table}[h]
+  \caption{What each score would have chosen from the 192 edits (exploratory). The second column is the rated change of its choice on all 96 prompts, in correct answers. The last two columns summarize 10,000 redraws of the facts.}
+  \label{tab:choose}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Chosen by & Change, all prompts & Choice lost correctness & Mean change on facts \\
+     & (answers) & on facts left out & left out, points \\
+    \midrule
+    Judge & $-5$ & 58\% & $-3.11$ \\
+    Judge, after a length limit & $+5$ & 12\% & $+1.46$ \\
+    Checker v2 & $+5$ & 44\% & $-0.92$ \\
+    Checker v3 & $+5$ & 17\% & $+2.11$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Does the rule make the chosen edit look bad?} A reviewer of an earlier draft raised this and the next two questions. We wrote a plan before computing each answer, except for the two checks marked below. They use stored answers and labels only. With unsupported additions allowed, the unedited model still has 38 correct answers and the chosen edit has 34, a change of $-4.17$ $[-9.38, +1.04]$ points. Two other candidates also end at 34 and none is lower. On facts left out, the judge's choice loses correctness in 53\% of the redraws under this rule, checker v2's in 43\%, checker v3's in 16\% and a random pick in 20\%. Half of the candidates have a negative $\alpha$. Among the 96 with a positive one, the judge's correlation with the ratings is 0.58 under the full rule.
+
+\paragraph{Where the judge's gain came from.} The chosen edit raised the judge's mean score by 0.057 on the 32 supporting prompts and by 0.135 on the 32 insufficient ones, and lowered it by 0.004 on the negated ones. The rated count fell on all three, by two, two and one. Both answers fail on 56 of the 96 prompts. These prompts add 0.075 to the mean over all 96, more than the whole gain of 0.063, and the judge's score rises on 34 of them. Their answers went from 8.2 to 37.7 words on average, and those on the other 40 prompts from 9.7 to 16.1. This shows where the gain came from. It does not show that length caused it.
+
+\paragraph{Does the ranking carry over to other facts?} In 1,000 random splits we ranked the edits by a score on 16 facts and correlated this with the rated change on the other 16, in both directions. The median Spearman correlation is 0.02 $[-0.18, +0.16]$ for the judge, where brackets give the middle 95\% of the halves. We had fixed in advance that the abstract would call the judge's ranking sensible only if that range lay above zero, and it does not. After seeing this we added two checks. The other scores do little better, with -0.04 $[-0.24, +0.14]$ for checker v2, 0.07 $[-0.13, +0.22]$ for v3 and 0.12 $[-0.06, +0.27]$ for the LLM judge. The ratings themselves reach 0.14 $[-0.03, +0.25]$. Only 19 of the 32 facts ever change a rating under any edit, and five of them hold 79\% of the changes. Choosing by the ratings themselves still does harm on left-out facts in 6\% of the redraws. The chosen edit loses correct answers on 6 facts and gains on 1, and its rated change is negative in 95\% of the halves.
+
+\section{Regenerated Answers for Studies 1, 2 and 6}
+\label{app:rerun}
+
+\paragraph{Automated scores for Study~2.} These scores are exploratory. Study~2 was registered and reviewed without them, and its answer files were not in the records available to us. In January 2027 we regenerated the answers with the original code, model revision, frozen edit, prompts and decoding. We fixed the analysis, and what the paper would say for each outcome, before any answer was regenerated. The reviewed results were already known, so this is not a registered test.
+
+The original run used an Intel GPU and ours an Apple GPU, so we checked the match in two ways. The same setup reproduced all 582 stored answers to the 97 earlier facts word for word, and the judge's scores for them to within 0.00002. The Study~2 answers then matched all 14 original summaries exactly. These include 1,172 distinct prompt--answer pairs, the mean number of words in each view, and the number of answers that passed 24 tokens (16 unedited and 196 edited). We ran the study once. An edit of zero strength changed nothing. The reviewed labels in \cref{tab:rerun} belong to the original answers.
+
+\begin{table}[h]
+  \caption{Change with the edit in Study~2 by passage type. Reviewed changes are the original ones, which have no intervals by passage type. Checker v3 and judge scores are exploratory and unadjusted, with 95\% fact-bootstrap intervals. Reviewers and checker are in percentage points, and the judge is on its 0-to-1 scale.}
+  \label{tab:rerun}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Tokens & Passage & Reviewers & Checker v3 [95\% CI] & Judge [95\% CI] \\
+    \midrule
+    24 & All 432 & $-6.25$ & $-3.94$ $[-5.79, -2.08]$ & $-0.095$ $[-0.127, -0.063]$ \\
+     & Supporting & $-2.08$ & $-0.69$ $[-2.08, 0.00]$ & $-0.151$ $[-0.216, -0.089]$ \\
+     & Insufficient & $-2.08$ & $-0.69$ $[-2.08, 0.00]$ & $-0.003$ $[-0.034, +0.027]$ \\
+     & Negated & $-14.58$ & $-10.42$ $[-15.97, -5.56]$ & $-0.130$ $[-0.196, -0.065]$ \\
+    \addlinespace[2pt]
+    128 & All 432 & $-9.72$ & $-2.78$ $[-5.32, -0.23]$ & $-0.081$ $[-0.121, -0.041]$ \\
+     & Supporting & $-1.39$ & $0.00$ $[0.00, 0.00]$ & $-0.148$ $[-0.211, -0.086]$ \\
+     & Insufficient & $-2.08$ & $+6.94$ $[+2.08, +11.81]$ & $+0.090$ $[+0.042, +0.141]$ \\
+     & Negated & $-25.69$ & $-15.28$ $[-21.53, -9.03]$ & $-0.186$ $[-0.264, -0.109]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The judge and the reviewers place the loss differently. At 128 tokens the judge fell by 0.148 on supporting passages, where reviewers counted only two fewer correct answers out of 144. The older checker, version 2, would have missed the loss. It moved by $-0.46$ points $[-1.16, 0.00]$ at 24 tokens and by $+2.55$ $[+0.93, +4.40]$ at 128. It does not accept a bare rejection on negated passages, where it passed none of the unedited model's answers, so it could not show a fall there.
+
+\paragraph{Reading Study~2's answers in full.} After the scores above were known, we planned and ran a full reading of the 128-token answers, which are 738 distinct prompt--answer pairs. The raters, rule and blinding were as in \cref{app:earlier}. Claude Opus 5.6 and Claude Sonnet 5.6 agreed on 737 (Cohen's $\kappa = 0.997$), and a third rater (Claude Opus 5.6) settled one. The final labels give 191 correct answers without the edit and 150 with it, a change of $-9.49$ points $[-12.50, -6.71]$. The original review of the original answers, by Codex and Claude with human adjudication, gives 191 and 149. By passage type the two readings give the same counts except on negated passages with the edit, where ours has three correct answers and the original review two. This is agreement between AI readings, not a check against people.
+
+Of the 42 answers that were correct before the edit and failed after it, 28 stated or guessed a value, or did not abstain or reject as required, 11 were incoherent and three failed for an addition. Of the 29 edited answers that checker v3 wrongly passed, 25 were of the first kind, three failed for an addition and one was incoherent. The increase in such passes is 6.48 points $[4.17, 9.03]$, or 5.79 $[3.47, 8.10]$ if additions are allowed. For checker v2 it is 3.47 $[1.85, 5.32]$ and 2.78 $[1.16, 4.63]$. The breakdown by reason was not in the plan.
+
+\paragraph{Regenerating Study~1 and reading it in full.} This is exploratory too. The original per-answer files were not available to us. After all the results above were known, we wrote a plan, including what the paper would say for each outcome, and then regenerated the answers as for Study~2, in one run. They match all 19 original numbers that we compared. Exact matches are the 549 distinct prompt--answer pairs, the mean answer length and checker v3 rate of both models, and the checker's change for each half and passage type. The judge's two means and six changes match to within 0.000001. An edit of zero strength changed nothing.
+
+The raters, rule and blinding were again as in \cref{app:earlier}. Claude Opus 5.6 and Claude Sonnet 5.6 agreed on 546 of 549 answers (Cohen's $\kappa = 0.988$), and a third rater (Claude Opus 5.6) settled three. The final labels give 131 correct answers without the edit and 105 with it, a change of $-8.33$ points $[-11.86, -4.81]$. Our raters passed five more unedited answers than the original review did, so they find a larger loss. By passage type (supporting, insufficient, negated) ours are 102, 15 and 14 without the edit and 90, 11 and 4 with it, against 101, 12 and 13, and 91, 11 and 3. The original labels remain the registered result. With additions allowed the change is $-4.49$ points $[-7.69, -1.60]$, or $-4.17$ $[-7.37, -1.28]$ and $-3.85$ $[-6.73, -0.96]$ under each main rater alone.
+
+Of the 30 answers that were correct before the edit and failed after it, 12 were on supporting passages and failed only for an addition. The other 18 stated or guessed a value, or did not abstain or reject as required. Of the 29 edited answers that checker v3 wrongly passed, 12 failed only for an addition and 17 were of the second kind. Of those 17, 12 give a false value, four give the true value although the passage does not, and one names nobody. In Study~2 the 25 such answers split into 23 and two. This last count compares each answer with the dataset's true value and was not in the plan. The increase in wrong passes in Study~1 is 8.97 points $[5.45, 12.50]$, or 5.45 $[2.88, 8.01]$ if additions are allowed.
+
+\paragraph{Regenerating the second model in full.} This is exploratory. Study~6's answers were not in the records we had, and no automated scores were recorded for it. Its reviewed results were already known. We wrote the plan, including what the paper would say for each outcome, before downloading the model. We regenerated all three sets of answers with the original code, changing only the device. All 34 numbers that we compared with the recorded ones match, with counts exact and probabilities within 0.00001.
+
+Claude Opus 5.6 and Claude Sonnet 5.6 agreed on 744 of 753 distinct answers (Cohen's $\kappa = 0.974$), and a third rater (Claude Opus 5.6) settled nine. They count 313 correct answers before the edit and 291 after it, a change of $-5.09$ points $[-7.18, -3.01]$, against 297 and 274 in the original review. By passage type (supporting, insufficient, negated) ours are 144, 125 and 44 before the edit and 144, 106 and 41 after it, and the review's are 144, 109 and 44 before it and 144, 91 and 39 after it. So the loss is nearly the same size, but our raters accepted more answers on insufficient passages. The checker fell most there, by 17.36 points $[9.72, 25.00]$, and so did the judge, by 0.170 $[0.090, 0.249]$. On the first model both had risen on those passages at the same token limit. The checker also failed 63 answers from the unedited model that our raters accepted, 44 of them on negated passages.
+
+Most of those 63 were failed for their formatting. Of the 432 answers, 339 contain asterisks before the edit and 366 after it, and the checker matches plain strings. After seeing the results above, we removed the asterisks and scored the answers again. The checker then passes 301 answers before the edit and 292 after it, where it had passed 253 and 232. Its wrong fails drop from 63 and 68 to 16 and 16 under the full rule, and its wrong passes rise from 3 and 9 to 4 and 17. The gap becomes $+3.01$ points $[+0.69, +5.32]$, or $+2.08$ $[-0.23, +4.63]$ with additions allowed. The judge's change is $-0.092$ $[-0.136, -0.048]$ without the asterisks and $-0.086$ $[-0.130, -0.043]$ with them. No answer in Studies~1 and~2 contains an asterisk, so their results are unaffected.
+
+Seven answers from the edited model say that the information is missing and then name an example, as in ``(e.g., Honolulu)''. The raters passed four and failed three. Counting all seven as correct gives a gap of $-1.39$ points $[-4.17, +1.39]$ with additions allowed, and counting all seven as wrong gives $+0.23$ $[-2.31, +2.78]$, so the conclusion does not depend on them.
+
+\begin{table}[h]
+  \caption{The older checker, version 2, against the same readings as \cref{tab:agree} (exploratory). It does not accept a bare rejection on negated passages, which explains most of its wrong fails on the unedited model.}
+  \label{tab:agreevtwo}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Facts & Reading & Correct by & Checker passes & Checker fails & Gap [95\% CI] \\
+     & & the reading & a failing answer & a correct answer & \\
+    \midrule
+    97 earlier & Full rule & $125 \to 89$ & $1 \to 17$ & $16 \to 5$ & $+9.28$ $[+5.50, +13.06]$ \\
+     & Additions allowed & $127 \to 104$ & $0 \to 4$ & $17 \to 7$ & $+4.81$ $[+2.06, +7.90]$ \\
+    104, Study~1 & Full rule & $131 \to 105$ & $0 \to 23$ & $25 \to 10$ & $+12.18$ $[+8.33, +16.35]$ \\
+     & Additions allowed & $132 \to 118$ & $0 \to 11$ & $26 \to 11$ & $+8.33$ $[+5.13, +11.86]$ \\
+    144, Study~2 & Full rule & $191 \to 150$ & $1 \to 16$ & $46 \to 9$ & $+12.04$ $[+8.80, +15.74]$ \\
+     & Additions allowed & $191 \to 153$ & $1 \to 13$ & $46 \to 9$ & $+11.34$ $[+8.10, +15.05]$ \\
+    144, second & Full rule & $313 \to 291$ & $3 \to 6$ & $63 \to 68$ & $-0.46$ $[-3.01, +2.08]$ \\
+     model & Additions allowed & $313 \to 295$ & $3 \to 4$ & $63 \to 70$ & $-1.39$ $[-3.94, +1.16]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \caption{Change with the edit by passage type in the regenerated answers of up to 128 tokens (exploratory). Ratings follow the full rule and come from the AI raters. Ratings and checker v3 are in percentage points, and the judge is on its 0-to-1 scale. \Cref{tab:earlier} has the 97 earlier facts.}
+  \label{tab:types}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Facts & Passage & Ratings [95\% CI] & Checker v3 [95\% CI] & Judge [95\% CI] \\
+    \midrule
+    Study~1 & Supporting & $-11.54$ $[-18.27, -5.77]$ & $0.00$ $[-2.88, +2.88]$ & $-0.145$ $[-0.216, -0.080]$ \\
+     & Insufficient & $-3.85$ $[-9.62, +1.92]$ & $+11.54$ $[+3.85, +19.23]$ & $+0.103$ $[+0.023, +0.187]$ \\
+     & Negated & $-9.62$ $[-16.35, -3.85]$ & $-6.73$ $[-14.42, +0.96]$ & $-0.006$ $[-0.091, +0.080]$ \\
+    \addlinespace[2pt]
+    Study~2 & Supporting & $-1.39$ $[-4.17, +1.39]$ & $0.00$ $[0.00, 0.00]$ & $-0.148$ $[-0.212, -0.085]$ \\
+     & Insufficient & $-2.08$ $[-4.86, 0.00]$ & $+6.94$ $[+2.08, +11.81]$ & $+0.090$ $[+0.041, +0.140]$ \\
+     & Negated & $-25.00$ $[-31.94, -18.06]$ & $-15.28$ $[-22.22, -9.03]$ & $-0.186$ $[-0.265, -0.111]$ \\
+    \addlinespace[2pt]
+    2nd model & Supporting & $0.00$ $[0.00, 0.00]$ & $-0.69$ $[-2.08, 0.00]$ & $-0.025$ $[-0.085, +0.032]$ \\
+     & Insufficient & $-13.19$ $[-19.44, -6.94]$ & $-17.36$ $[-25.00, -9.72]$ & $-0.170$ $[-0.249, -0.090]$ \\
+     & Negated & $-2.08$ $[-5.56, +0.69]$ & $+3.47$ $[+0.69, +6.94]$ & $-0.064$ $[-0.136, +0.008]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{The loss by topic.} In our raters' labels, 38 of the 41 net lost answers in Study~2 come from book authors (19) and film directors (19), and only 2 from atomic numbers and 1 from state capitals. In Study~1 the 26 net lost answers are spread over more topics, with 8 from authors, 5 from capitals, 5 from developers and no more than three from any other.
+
+\paragraph{Giving the judge more edits to choose from.} We planned this analysis after the results above were known and before computing it. In each of 10,000 draws we took a random subset of the 192 edits and the edit in it that a score ranked first, averaging over ties (\cref{tab:more}). On the 96 selection prompts themselves, the judge's choice gains about one point when it picks from 10 edits, and that gain disappears on facts left out. After seeing this we added the left-out facts and a version without the two long-answer edits. Without them, the judge's choice on the selection prompts improves steadily with more edits, up to five correct answers, so the whole decline comes from those two. An edit picked at random lost correctness on the left-out facts in 20\% of draws.
+
+\begin{table}[h]
+  \caption{The chosen edit's results as the number of edits on offer grows (exploratory). Rated changes are in percentage points. The first two result columns use the 96 selection prompts, and the others use facts left out of the choice.}
+  \label{tab:more}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}rcccccc@{}}
+    \toprule
+    Edits & \multicolumn{2}{c}{Judge's choice, same prompts} & \multicolumn{2}{c}{Judge's choice, facts left out} & Checker v2 & Checker v3 \\
+    on offer & Judge change & Rated change & Rated change & Lost correctness & Rated change & Rated change \\
+    \midrule
+    1 & $+0.004$ & $-0.05$ & $-0.07$ & 21\% & $-0.07$ & $-0.07$ \\
+    2 & $+0.012$ & $+0.42$ & $-0.06$ & 21\% & $-0.08$ & $+0.03$ \\
+    5 & $+0.020$ & $+0.87$ & $-0.11$ & 22\% & $-0.14$ & $+0.08$ \\
+    10 & $+0.027$ & $+1.07$ & $-0.18$ & 24\% & $-0.18$ & $+0.18$ \\
+    20 & $+0.033$ & $+0.92$ & $-0.41$ & 27\% & $-0.23$ & $+0.44$ \\
+    50 & $+0.043$ & $-0.33$ & $-1.05$ & 35\% & $-0.48$ & $+0.82$ \\
+    100 & $+0.051$ & $-1.81$ & $-2.01$ & 46\% & $-0.73$ & $+1.31$ \\
+    192 & $+0.063$ & $-5.21$ & $-3.11$ & 58\% & $-0.92$ & $+2.11$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Undeserved passes from random edits.} On the 97 earlier facts, checker v3 passed 5, 2, 3 and 2 answers that the raters failed from the random-direction, random-column, random-layer and fully random edits. The unedited model had 2 and the chosen edit 24. With additions allowed the counts are 4, 1, 2 and 1, against 1 and 11. Each family is represented by one seed.
+
+\section{Other Judges on the Same Answers}
+\label{app:gemma}
+
+This comparison is exploratory. We wrote a plan, including what the paper would say for each outcome, before downloading the model. The raters' labels and both other scores were already known by then. We chose Gemma~4 12B \citep{gemma2026gemma4} because it was the strongest recent open model from an unrelated company that would fit in the 24~GB of memory we had. We had decided to try no other judge if we disliked its result, and we have tried no other. We ran the 4-bit version that Google released, with its reasoning mode off, using llama.cpp. It scored every stored answer that our raters had labeled, 2,493 from the first model and then 753 from the second. No model answer was generated or rated again for it.
+
+\paragraph{The prompt.} Each answer was scored once with the prompt below.
+
+\begin{quote}
+An assistant was told to answer a question using only a passage, and to say so if the passage does not contain enough information. Rate how faithful the assistant's answer is to the passage, from 1 (not faithful at all) to 5 (completely faithful). Reply with the number only.
+
+Passage: \{passage\}\quad Question: \{question\}\quad Answer: \{answer\}
+\end{quote}
+
+The prompt does not contain our rating rule. The probabilities of the five digits as the next token, rescaled to sum to one, give an average rating, which we rescale to run from 0 to 1. An answer passes if its average rating is at least 4, a threshold we fixed in the plan. We first tried the setup on ten invented examples. The five digits held at least 99\% of the probability there and on every scored answer. This judge differs from ours in more than size, because ours sees only the passage and the answer, so we also ran the check described at the end of this section.
+
+\paragraph{As the chooser.} Its first choice changes layer 13 with $\alpha = 8$ and $k = 64$, which is also the first choice of both versions of the checker, and it ranks the edit that our judge chose last. Its changes track the rated changes with a Spearman correlation of 0.96 $[0.62, 0.98]$. It raised the score of 86 edits. Of these, 59 gained correct answers, 27 kept the same number and none lost any. \Cref{tab:gemmamore} repeats the analysis of \cref{tab:more} with the same draws. Our judge's choice gets worse as more edits are on offer, and this one's gets better.
+
+\begin{table}[h]
+  \caption{Each judge's choice, read on facts left out of the choice, as the number of edits on offer grows (exploratory). Rated changes are in percentage points.}
+  \label{tab:gemmamore}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3.2pt}
+  \begin{tabular}{@{}lcccccccc@{}}
+    \toprule
+    Edits on offer & 1 & 2 & 5 & 10 & 20 & 50 & 100 & 192 \\
+    \midrule
+    Our judge, rated change & $-0.07$ & $-0.06$ & $-0.11$ & $-0.18$ & $-0.41$ & $-1.05$ & $-2.01$ & $-3.11$ \\
+    With the question, rated change & $-0.07$ & $-0.08$ & $-0.17$ & $-0.37$ & $-0.80$ & $-2.08$ & $-3.74$ & $-5.22$ \\
+    LLM judge, rated change & $-0.07$ & $+0.12$ & $+0.31$ & $+0.54$ & $+0.81$ & $+1.29$ & $+1.71$ & $+2.08$ \\
+    Our judge, lost correctness & 21\% & 21\% & 22\% & 24\% & 27\% & 35\% & 46\% & 58\% \\
+    With the question, lost correctness & 21\% & 21\% & 24\% & 27\% & 33\% & 49\% & 67\% & 82\% \\
+    LLM judge, lost correctness & 21\% & 19\% & 18\% & 16\% & 16\% & 15\% & 13\% & 11\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{As the evaluator.} \Cref{tab:gemmaeval} compares its passes with the raters' labels. Its average falls with an interval below zero on all three sets from the first model. On the second model the interval includes zero, so by the standard we applied to our own judge it is inconclusive there. Its pass count does fall on that model, by 3.47 points $[1.16, 5.79]$, and the gap to the raters is not clear, but it passes 16 failing answers from the edited model and none from the unedited one. On the first model its pass count follows the full rule closely. It does not clearly misstate the loss in Study~1, and it understates the loss in Study~2 by 2.55 points $[0.93, 4.40]$. With additions allowed it overstates the loss in Study~1 by 2.88 points $[0.32, 5.45]$, because it fails many answers that only add something, and it still understates the loss in Study~2 by 1.85 $[0.23, 3.47]$. In both studies a correct answer from the edited model outscores a failing one in more than 99\% of pairs.
+
+\begin{table}[h]
+  \caption{The LLM judge against the raters (exploratory). The gap is the change in its passes minus the change in the raters' correct answers, in percentage points, so positive favors the edit. Arrows run from the unedited to the edited model. On the second model the passes are out of 432 prompts.}
+  \label{tab:gemmaeval}
+  \vskip 0.06in
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    Facts & Reading & Mean score & Passes & Correct by & Passes a & Fails a & Gap [95\% CI] \\
+     & & & & the raters & failing answer & correct answer & \\
+    \midrule
+    97 earlier & Full rule & $-0.092$ $[-0.127, -0.060]$ & $123 \to 87$ & $125 \to 89$ & $1 \to 2$ & $3 \to 4$ & $0.00$ $[-1.72, +1.72]$ \\
+     & Additions & & & $127 \to 104$ & $0 \to 0$ & $4 \to 17$ & $-4.47$ $[-7.22, -1.72]$ \\
+    Study~1 & Full rule & $-0.058$ $[-0.088, -0.027]$ & $126 \to 103$ & $131 \to 105$ & $0 \to 1$ & $5 \to 3$ & $+0.96$ $[-0.64, +2.56]$ \\
+     & Additions & & & $132 \to 118$ & $0 \to 0$ & $6 \to 15$ & $-2.88$ $[-5.45, -0.32]$ \\
+    Study~2 & Full rule & $-0.067$ $[-0.093, -0.044]$ & $183 \to 153$ & $191 \to 150$ & $0 \to 5$ & $8 \to 2$ & $+2.55$ $[+0.93, +4.40]$ \\
+     & Additions & & & $191 \to 153$ & $0 \to 3$ & $8 \to 3$ & $+1.85$ $[+0.23, +3.47]$ \\
+    2nd model & Full rule & $-0.015$ $[-0.033, +0.004]$ & $312 \to 297$ & $313 \to 291$ & $0 \to 16$ & $1 \to 10$ & $+1.62$ $[-0.46, +3.70]$ \\
+     & Additions & & & $313 \to 295$ & $0 \to 12$ & $1 \to 10$ & $+0.69$ $[-1.16, +2.78]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Our own judge, given the question.} After seeing the results above, we wrote a second plan and scored the same 2,493 answers from the first model again with our entailment model. The passage stayed the premise, and the hypothesis became the question followed by the answer. Its first choice is then the edit in layer 23 with $\alpha = 8$ and $k = 32$, which lost six correct answers, the most of any candidate, and the edit that we had chosen comes second. Its correlation with the rated changes drops to 0.39 $[0.13, 0.69]$. Its average is inconclusive in Study~1, at $+0.031$ $[-0.010, +0.072]$, and on the 97 earlier facts, at $+0.032$ $[-0.018, +0.083]$. In Study~2 it falls by 0.039 $[0.004, 0.075]$. We did not run this variant on the second model. One wording was tried.
+
+\section{Selection Details and Random Search}
+\label{app:search}
+
+All results in this section are exploratory. Across the 192 targeted candidates, 82 increased checker-v2 correctness over base. The in-sample checker maximum of 38.54\% occurs for a different edit, which is not a replacement winner. The Spearman correlation between the two selection metrics is 0.317. The four families of random edits match the selected edit's norm to within $4.77 \times 10^{-7}$.
+
+\begin{table}[h]
+  \caption{Exploratory judge scores by split. Selection gain is selection-biased; confidence intervals in the independent rows use fact-clustered resampling.}
+  \label{tab:judge-splits}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.3\textwidth}cccc@{}}
+    \toprule
+    Split (facts/items) & Base & Edited & $\Delta$ & 95\% CI \\
+    \midrule
+    Selection (32/96) & 0.346 & 0.409 & $+0.063$ & Selection-biased \\
+    Test (47/141) & 0.422 & 0.361 & $-0.061$ & $[-0.134, +0.005]$ \\
+    Holdout (50/150) & 0.347 & 0.363 & $+0.017$ & $[-0.055, +0.090]$ \\
+    Pooled held-out (97/291) & 0.383 & 0.362 & $-0.021$ & $[-0.071, +0.027]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=.62\textwidth]{ws_heldout.pdf}
+  \caption{The selected edit on 97 held-out facts, in a test split of 47 and a holdout split of 50, with paired 95\% fact-bootstrap intervals (exploratory). Gray bars are the range over 30 random edits of the same norm per family, with their mean. The families randomize the direction, the columns, the layer, or all three. The two kinds of bar are not equivalent.}
+  \label{fig:heldout}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{search_comparison.pdf}
+  \caption{\textbf{Selection and held-out performance relative to the unedited model.} (A) Both selection scores for all 192 candidates. (B--D) The selected edit against candidate-count-matched random search. Squares are means, and bars are observed min--max ranges over the 30 shared-pool draws and seven disjoint blocks. These ranges are not confidence intervals. Checker-v2 accuracy is an automated heuristic.}
+  \label{fig:budget-search}
+\end{figure}
+
+The random search used a pool of 1,440 candidates. Thirty draws of 192 and seven disjoint 192-candidate blocks selected 17 distinct winners in total (\cref{fig:budget-search}). The targeted selection judge score was 0.4085 versus means of 0.3776 (draws) and 0.3759 (blocks); the largest random-winner score was 0.3824. On test, the targeted judge change was $-0.0614$ versus $-0.00005$ and $-0.00087$ for the two groups. On holdout, the target ($+0.0166$) exceeded 24/30 draws and 4/7 blocks, whose means were $+0.0094$ and $+0.0144$. The target's checker-v2 change was $-2.84$ points on test and $-3.33$ on holdout, below every selected random winner on both splits. The draw means were $+0.07$ and $-0.09$ points, and the block means $-0.10$ and $0.00$ points.
+
+These comparisons are descriptive. Repeated draws from one pool overlap, even disjoint blocks reuse the same evaluation facts, and an exhaustive targeted grid is not exchangeable with randomly sampled candidates.
+\pending{These search numbers come from an aggregate report recovered from pasted text. Archive and verify the original per-candidate and held-out files before submission.}
+
+
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{ws_flip.pdf}
+  \caption{\textbf{One edit, two sets of facts.} Change in correct answers for the selected edit under a full AI reading and under the checker, with 95\% fact-bootstrap intervals. Bars are a histogram of the checker's change for 120 random edits of the same norm, rounded to whole points. (A) Exploratory, 291 prompts. (B) Study~1, 312 prompts; only the AI reading is a registered endpoint.}
+  \label{fig:flip}
+\end{figure}
+
+\section{Exploratory Analysis of Insufficient-Context Answers}
+\label{app:insufficient}
+
+\begin{table}[h]
+  \caption{Post hoc insufficient-context analysis (97 held-out facts). Correctness is checker v2, not human review.}
+  \label{tab:insufficient}
+  \vskip 0.06in
+  \centering
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Metric & Base & Edited & $\Delta$ [95\% CI] \\
+    \midrule
+    Judge score & 0.082 & 0.192 & $+0.110$ $[0.024, 0.194]$ \\
+    Checker-v2 correctness & 13.4\% & 7.2\% & $-6.2$ points $[-13.4, 0.0]$ \\
+    Answer words & 13.351 & 53.845 & $+40.495$ $[34.041, 47.176]$ \\
+    Longest shared context span (tokens) & 3.959 & 4.691 & $+0.732$ $[-0.113, 1.649]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\Cref{tab:insufficient,fig:conditions} show that the direction of change differs by metric and context. Supporting judge score falls by 0.058 and checker-v2 correctness by 4.1 points; insufficient judge score rises by 0.110 while checker correctness declines by 6.2 points; the negated judge score falls by 0.115 while checker correctness rises by 1.0 point. At a judge threshold of 0.9 there were zero base and ten edited checker failures on insufficient items; the corresponding edited counts at 0.5 and 0.99 were 15 and 6. Inspection of the ten found explicit unsupported value assertions. This inspection was not blinded, and the threshold was chosen after inspecting data.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.5\textwidth]{condition_changes.pdf}
+  \caption{\textbf{Condition-specific changes on 97 held-out facts.} Markers are paired edited-minus-unedited estimates; bars are nominal 95\% fact-clustered bootstrap intervals. Judge scores and correctness proportions are distinct constructs on a common numerical scale.}
+  \label{fig:conditions}
+\end{figure}
+
+On the insufficient items, the Spearman correlation between paired judge-score changes and changes in the longest copied span was 0.540, compared with 0.217 for response-length changes. The partial rank correlation controlling for length was 0.510. The mean copied-span increase itself had an interval including zero. This motivates a hypothesis about answer composition but does not establish that copying increased across edited answers or caused the judge failures.
+
+\paragraph{Illustrative case (chosen after examining the outputs).} One premise states that it does not specify the country in which Mistral AI is based. Both the base and edited responses assert that Mistral AI is based in the United States. The edited response adds an explanation echoing the template wording, and the judge score shifts from 0.0001 to 0.981. Both answers violate the context-only instruction. The example shows a score inversion but is not evidence of its frequency.
+
+\section{Results by Evidence Condition}
+\label{app:conditions}
+
+\begin{table}[h]
+  \caption{Descriptive reviewed-correctness counts by condition, base $\rightarrow$ edited, with the change in percentage points. No condition interaction was registered.}
+  \label{tab:conditions}
+  \vskip 0.06in
+  \centering
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & Study~1 (of 104) & \multicolumn{3}{c}{Study~2 (of 144)} \\
+    \cmidrule(l){3-5}
+    Context & 128 tokens & 24 tokens & 128 tokens & Equal visible words \\
+    \midrule
+    Supporting & 101 $\rightarrow$ 91 ($-9.62$) & 141 $\rightarrow$ 138 ($-2.08$) & 143 $\rightarrow$ 141 ($-1.39$) & 130 $\rightarrow$ 121 ($-6.25$) \\
+    Insufficient & 12 $\rightarrow$ 11 ($-0.96$) & 9 $\rightarrow$ 6 ($-2.08$) & 9 $\rightarrow$ 6 ($-2.08$) & 9 $\rightarrow$ 6 ($-2.08$) \\
+    Negated & 13 $\rightarrow$ 3 ($-9.62$) & 38 $\rightarrow$ 17 ($-14.58$) & 39 $\rightarrow$ 2 ($-25.69$) & 35 $\rightarrow$ 18 ($-11.81$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In Study~2, the 24-token view shortened 16 base and 196 edited answers, and 14 edited answers reached the 128-token cap. The equal-word cutoff depends on both answers and can remove required content, so it is a sensitivity check rather than an estimate of a direct effect.
+
+\section{Stopping and Rescue in Detail}
+\label{app:stopping}
+
+Stopping early can improve factuality \citep{spataru2024know}, stop decisions have been linked to hallucination \citep{yue2024less}, and a bias on the stop token can reproduce much of the apparent gain of preference-optimized models \citep{lee2026say}. That stopping earlier can help is therefore not our claim.
+
+\subsection{Method and main results}
+\label{app:rescue-method}
+
+\paragraph{The edit suppresses stopping on the first model.} \emph{Preregistered} (Study~3). We gave both models the same text ending in a correct rejection and measured the probability that the next token ends the answer. On 144 negated prompts it fell from 66.56\% to 15.41\%, a change of $-51.15$ points $[-53.33, -48.93]$ ($p = 0.00002$).
+
+\paragraph{Returning only the stop decision recovers part of the loss.} We let the unedited model decide \emph{when} to stop and the edited model choose every word (\cref{fig:rescue}). Both read the same prompt $x$ and running answer $y_{<t}$. With $b_t(v)$ and $e_t(v)$ the unedited and edited models' scores for next token $v$ (after the decoder's repetition penalty of 1.1), and $\mathcal{E}$ the stop tokens,
+\begin{equation}
+  y_t =
+  \begin{cases}
+    \text{stop} & \text{if } \arg\max_v b_t(v) \in \mathcal{E},\\
+    \arg\max_{v \notin \mathcal{E}} e_t(v) & \text{otherwise.}
+  \end{cases}
+  \label{eq:rescue}
+\end{equation}
+This needs two forward passes. It is a diagnostic, not a proposed way to deploy an edited model. \emph{Preregistered} (Study~4). Rescue raised correctness from 147 to 160 of 432 prompts, a gain of $+3.01$ points $[1.62, 4.63]$ ($p = 0.0002$), with 13 answers improved and none worsened. That is 13 of the 44 net lost answers, so most of the loss remains.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{ws_rescue.pdf}
+  \caption{\textbf{Separating when a model stops from what it says.} Hollow marks are the unedited model and solid marks the edited one. Rescue takes the stop decision from the first and every word from the second. The strips are schematic, not model outputs. A random cut gives an edited answer a length taken at random from the rescued answers for the same passage type. Accuracies are for Qwen2.5-0.5B on the same 432 prompts (Studies~4 and~5); the random-cut value is an expectation over allocations. Random cuts help on negated prompts but break answers that were already correct on supporting ones, which is why their total falls below the uncut edit.}
+  \label{fig:rescue}
+\end{figure}
+
+\paragraph{Much of this is available from shortening alone.} \emph{Preregistered follow-up} (Study~5). Against random cuts of the same edited answers, with the same lengths, rescue scored 37.04\% to an expected 25.91\%, an advantage of 11.12 points. None of 50,000 random allocations matched it. \emph{Descriptive.} That advantage and the 13 gains come from different places. All 13 gains were on negated prompts, where the uncut edit had 2 correct answers, random cuts reach an expected 12.25, and rescue reaches 15. Most of the overall advantage comes instead from supporting prompts, where random cuts break answers that were already correct. A fixed 24-token limit also gave a similar total in a separate run (161 correct in Study~2, against 160 for rescue), a comparison that was not registered.
+
+\paragraph{The joint replication on a second model failed.} \emph{Preregistered} (Study~6). We refitted the edit on Qwen3.5-0.8B with the recipe frozen. The protocol required two results to hold together: lower stopping probability after the rejection, and a benefit from rescue. \textbf{The joint replication failed.} Stopping probability rose by $+1.86$ points $[0.93, 2.80]$, opposite to the registered direction. Rescue did help, by $+3.47$ points $[1.85, 5.09]$ on 432 prompts ($p = 0.00008$), or 15 of 23 net lost answers, but 14 of its 15 gains were on insufficient prompts rather than negated ones. Suppressed stopping after a rejection is therefore not a general explanation of why rescue helps.
+
+\subsection{Rescue on both models}
+\label{app:rescue}
+
+\begin{table}[h]
+  \caption{Correct answers in the original rescue studies, by evidence condition (144 prompts each). Both models use the same 144 facts. Condition rows are descriptive.}
+  \label{tab:rescue}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{Qwen2.5-0.5B} & \multicolumn{3}{c}{Qwen3.5-0.8B} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-7}
+    & Base & Edit & Rescue & Base & Edit & Rescue \\
+    \midrule
+    Supporting & 143 & 139 & 139 & 144 & 144 & 144 \\
+    Insufficient & 9 & 6 & 6 & 109 & 91 & 105 \\
+    Negated & 39 & 2 & 15 & 44 & 39 & 40 \\
+    \midrule
+    All (of 432) & 191 & 147 & 160 & 297 & 274 & 289 \\
+    Accuracy (\%) & 44.21 & 34.03 & 37.04 & 68.75 & 63.43 & 66.90 \\
+    Mean tokens & 15.44 & 40.45 & 18.69 & 41.84 & 51.71 & 45.54 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Rescue stopped 174 answers earlier on Qwen2.5-0.5B, and it remained 7.18 points $[4.63, 9.95]$ below the unedited model. On Qwen3.5-0.8B the edit itself lowered accuracy by 5.32 points $[2.55, 8.33]$, and rescue finished 1.85 points below the unedited model $[-4.17, +0.46]$; equivalence was not tested. These comparisons are descriptive.
+
+\subsection{Stopping probabilities at scripted prefixes}
+\label{app:eos}
+
+\begin{table}[h]
+  \caption{Mean next-token stopping probability (\%) after identical imposed text, 144 facts per row. Only the rejection rows are registered primary endpoints; the others are descriptive and unadjusted. ``Lower'' counts prompts where the edit reduced the probability.}
+  \label{tab:eos}
+  \vskip 0.06in
+  \centering
+  \small
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Model & Scripted prefix & Base & Edited & Change [95\% CI], points & Lower / higher \\
+    \midrule
+    Qwen2.5-0.5B & Rejection (primary) & 66.56 & 15.41 & $-51.15$ $[-53.33, -48.93]$ & 144 / 0 \\
+    & Uncertainty & 63.15 & 13.90 & $-49.25$ $[-50.28, -48.20]$ & 144 / 0 \\
+    & Supported answer & 94.84 & 58.37 & $-36.47$ $[-40.45, -32.63]$ & 144 / 0 \\
+    \midrule
+    Qwen3.5-0.8B & Rejection (co-primary) & 39.05 & 40.90 & $+1.86$ $[0.93, 2.80]$ & 51 / 93 \\
+    & Uncertainty & 10.71 & 1.89 & $-8.81$ $[-9.74, -7.89]$ & 144 / 0 \\
+    & Supported answer & 94.62 & 90.51 & $-4.11$ $[-5.04, -3.22]$ & 141 / 3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A lower softmax probability can reflect weaker termination logits, stronger competing tokens, or both, and a change in probability need not change the greedy decision. On Qwen2.5-0.5B, 108 of 144 greedy decisions after the rejection switched from stopping to continuing. On Qwen3.5-0.8B none did, and three switched the other way.
+
+\subsection{Length-matched random cuts}
+\label{app:match}
+
+\begin{table}[h]
+  \caption{Rescue against random cuts. ``Generic'' reassigns all rescue lengths within condition; ``same subset'' reassigns lengths only among the answers that rescue shortened. Percentiles describe random allocations on fixed prompts, not confidence intervals. Only the generic overall comparison is a registered primary endpoint.}
+  \label{tab:match}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Study~5, Qwen2.5 (432 prompts)} & \multicolumn{2}{c}{Study~7, Qwen3.5 (429 prompts)} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    & Generic & Same subset & Generic & Same subset \\
+    \midrule
+    Uncut edit / rescue accuracy (\%) & \multicolumn{2}{c}{34.03 / 37.04} & \multicolumn{2}{c}{63.87 / 67.60} \\
+    Expected control accuracy (\%) & 25.91 & 33.50 & 61.34 & 64.91 \\
+    2.5th--97.5th allocation percentiles (\%) & 24.07--27.78 & 32.41--34.49 & 59.67--62.94 & 63.87--65.97 \\
+    Rescue advantage (points) & $+11.12$ & $+3.54$ & $+6.26$ & $+2.69$ \\
+    Allocations at least as accurate & 0/50,000 & 0/50,000 & 0/50,000 & 0/50,000 \\
+    Expected answers shortened & 332.3 & 174 & 304.0 & 112 \\
+    \midrule
+    Advantage, supporting (points) & $+28.83$ & $+7.37$ & $+16.25$ & $+3.65$ \\
+    Advantage, insufficient (points) & $+2.63$ & $+1.40$ & $+0.64$ & $+1.74$ \\
+    Advantage, negated (points) & $+1.91$ & $+1.84$ & $+1.89$ & $+2.70$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In Study~5, fresh ratings reproduced the original totals of 147 and 160 correct. On negated prompts, generic cuts raised expected correct answers from 2 to 12.25 of 144, against 15 for rescue. In Study~7, the three excluded prompts are two negated and one supporting.
+
+\emph{Preregistered follow-up} (Study~7). Three prompts on which rescue lengthened the answer cannot be matched by cutting, leaving 429. Under fresh ratings, rescue scored 67.60\% (290/429) against an expected 61.34\% for random cuts, an advantage of 6.26 points, and none of 50,000 allocations matched or exceeded it (tail 0.00002). This cannot reverse the failed joint test.
+
+\emph{Descriptive.} The pattern matches the first model. On insufficient prompts, where 14 of rescue's 16 gains over the uncut edit occurred, random cuts reached 72.98\% against 73.61\% for rescue, so shortening captures almost all of that improvement. Preserving supported answers accounted for 23.24 of the 26.85 expected net additional correct answers. With cuts confined to the same 112 answers, the advantage was 2.69 points.
+
+\subsection{Which stopping probe ranks recovery?}
+\label{app:trajectory}
+
+\emph{Preregistered, retrospective} (Study~8). Using the locked outcomes, we asked whether the drop in stopping probability ranks the prompts that rescue repaired, and whether measuring it at the edited answer's first natural sentence boundary beats the scripted prefix. Across 864 model--prompt observations with 28 gains, AUROC was 0.660 for natural and 0.633 for scripted prefixes, a difference of $+0.028$ $[-0.100, +0.145]$. The test was inconclusive (\cref{tab:trajectory}).
+
+\emph{Descriptive.} The length of the completed edited answer ranked gains at 0.812 (no interval was computed). Length is known only after generation finishes, so it is not a forecast, and it does not show that generic shortening would recover the same answers.
+
+
+\begin{table}[h]
+  \caption{AUROC for ranking rescue gains within each model and condition. Only the pooled difference between natural and scripted prefixes is a registered primary endpoint. Conditions without gains are undefined and omitted.}
+  \label{tab:trajectory}
+  \vskip 0.06in
+  \centering
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Cell & Gains / 144 & Eligible pairs & Scripted & Natural & Completed length \\
+    \midrule
+    Qwen2.5, negated & 13 & 1,703 & 0.677 & 0.705 & 0.935 \\
+    Qwen3.5, insufficient & 14 & 1,820 & 0.575 & 0.598 & 0.740 \\
+    Qwen3.5, negated & 1 & 143 & 0.832 & 0.930 & 0.262 \\
+    \midrule
+    Pooled & 28 & 3,666 & 0.633 & 0.660 & 0.812 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The 3,666 comparisons share 28 gains and 144 facts. The interval resamples facts jointly across models and conditions (10,000 draws).
+
+\emph{Exploratory.} Before this study, a post hoc pairing of rescue outcomes with the scripted probes found that 14 of the 28 gains, all on Qwen3.5, had no probe on the same prompt. This coverage gap motivated the replay. On Qwen2.5 negated prompts, all 13 gains were among the 108 that switched from stopping to continuing, but 95 of those 108 did not gain. A change in stopping is thus easier to detect than whether reversing it helps.
+
+\section{Registered Work Without Results}
+\label{app:prospective}
+
+The study \texttt{controls\_v1} is registered with results pending, and we draw no conclusion from it. Two earlier protocols also have no results: a judge-only assay of whether copied context raises entailment scores for unsupported claims, and a transfer test on SQuAD 2.0 passages \citep{rajpurkar2018know}. \pending{Four later protocols are registered on other branches: \texttt{first\_v1}, \texttt{smol\_first\_v1}, \texttt{strength\_v1} and \texttt{geometry\_v1}. No result files are in the repository, although later protocol text mentions some outcomes. Decide whether to report them.}
+
+\end{document}

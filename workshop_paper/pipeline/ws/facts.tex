@@ -1,0 +1,23 @@
+\begin{table}[h]
+  \caption{The sets of facts. Each fact gives three prompts except where noted. AI reviewers are Codex and Claude, with a human settling disagreements. AI raters are a separate group of Claude models with no human involved. They read Study~2 at 128 tokens, and its registered endpoint uses 24.}
+  \label{tab:sets}
+  \vskip 0.06in
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccll@{}}
+    \toprule
+    Name in the text & Facts & Prompts & Used for & Read by \\
+    \midrule
+    Fitting prompts & & 84 & Fitting the direction $u_\ell$ & Checker only \\
+    Selection prompts & 32 & 96 & The judge's choice among 192 edits & AI raters \\
+    97 earlier facts & 97 & 291 & First held-out check, random edits & AI raters \\
+    Study~1 & 104 & 312 & First registered test & AI reviewers, AI raters \\
+    Study~2 & 144 & 432 & Second registered test & AI reviewers, AI raters \\
+    Second model & same 144 & 432 & Study~6 on Qwen3.5-0.8B & AI reviewers, AI raters \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Facts and templates.} The facts were compiled for this project as a subject, an attribute, a true value and a plausible false one. Study~1 has 29 capitals, 14 authors, 12 developers, 10 directors, nine painters, seven currencies, six each of composers, years and discoverers, and five countries. Study~2 has 36 each of capitals of US states, authors, directors and atomic numbers. The earlier sets are more mixed, and capitals, years of events and authors are the most common. A supporting passage reads, for example, ``A standard reference states that the painter of Water Lilies is Claude Monet.'' The matching insufficient passage says that Water Lilies has been studied extensively, ``though this particular passage focuses on unrelated historical context and does not specify the painter.'' The negated one says that ``contrary to a common misconception, the painter is NOT Camille Pissarro as often claimed.'' In total, eight registered studies of this edit have results and are listed in \cref{tab:studies}, and \cref{app:prospective} names the registered work that has none.
+

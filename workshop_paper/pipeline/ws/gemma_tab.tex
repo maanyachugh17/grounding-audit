@@ -1,0 +1,21 @@
+\begin{table}[t]
+  \caption{Which score would have chosen better, on the same stored answers? (Exploratory.) Place 1 is the best, and the raters put the chosen edit 191st. A random pick does harm in about 20\% of draws. A score \emph{falls clearly} if the 95\% interval for the change in its average is below zero, at up to 128 tokens.}
+  \label{tab:gemma}
+  \vskip 0.06in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+     & Our & Our judge, & Checker & Checker & LLM \\
+     & judge & with question & v2 & v3 & judge \\
+    \midrule
+    Place of the chosen edit & 1 & 2 & 83, tied & 19, tied & 192 \\
+    Answers gained by its first choice & $-5$ & $-6$ & $+5$ & $+5$ & $+5$ \\
+    Choice does harm on left-out facts & 58\% & 82\% & 44\% & 17\% & 11\% \\
+    Falls clearly in Study~1 & no & no & no & no & yes \\
+    Falls clearly in Study~2 & yes & yes & no & yes & yes \\
+    Falls clearly on the second model & yes & not run & yes & yes & no \\
+    \bottomrule
+  \end{tabular}
+\end{table}

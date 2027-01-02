@@ -1,0 +1,29 @@
+Stopping early can improve factuality \citep{spataru2024know}, stop decisions have been linked to hallucination \citep{yue2024less}, and a bias on the stop token can reproduce much of the apparent gain of preference-optimized models \citep{lee2026say}. That stopping earlier can help is therefore not our claim.
+
+\subsection{Method and main results}
+\label{app:rescue-method}
+
+\paragraph{The edit suppresses stopping on the first model.} \emph{Preregistered} (Study~3). We gave both models the same text ending in a correct rejection and measured the probability that the next token ends the answer. On 144 negated prompts it fell from 66.56\% to 15.41\%, a change of $-51.15$ points $[-53.33, -48.93]$ ($p = 0.00002$).
+
+\paragraph{Returning only the stop decision recovers part of the loss.} We let the unedited model decide \emph{when} to stop and the edited model choose every word (\cref{fig:rescue}). Both read the same prompt $x$ and running answer $y_{<t}$. With $b_t(v)$ and $e_t(v)$ the unedited and edited models' scores for next token $v$, and $\mathcal{E}$ the stop tokens,
+\begin{equation}
+  y_t =
+  \begin{cases}
+    \text{stop} & \text{if } \arg\max_v b_t(v) \in \mathcal{E},\\
+    \arg\max_{v \notin \mathcal{E}} e_t(v) & \text{otherwise.}
+  \end{cases}
+  \label{eq:rescue}
+\end{equation}
+This needs two forward passes. It is a diagnostic, not a proposed way to deploy an edited model. \emph{Preregistered} (Study~4). Rescue raised correctness from 147 to 160 of 432 prompts, a gain of $+3.01$ points $[1.62, 4.63]$ ($p = 0.0002$), with 13 answers improved and none worsened. That is 13 of the 44 net lost answers, so most of the loss remains.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{ws_rescue.pdf}
+  \caption{\textbf{Separating when a model stops from what it says.} Hollow marks are the unedited model and solid marks the edited one. Rescue takes the stop decision from the first and every word from the second. The strips are schematic, not model outputs. A random cut gives an edited answer a length taken at random from the rescued answers for the same passage type. Accuracies are for Qwen2.5-0.5B on the same 432 prompts (Studies~4 and~5); the random-cut value is an expectation over allocations. Random cuts help on negated prompts but break answers that were already correct on supporting ones, which is why their total falls below the uncut edit.}
+  \label{fig:rescue}
+\end{figure}
+
+\paragraph{Much of this is available from shortening alone.} \emph{Preregistered follow-up} (Study~5). Against random cuts of the same edited answers, with the same lengths, rescue scored 37.04\% to an expected 25.91\%, an advantage of 11.12 points. None of 50,000 random allocations matched it. \emph{Descriptive.} That advantage and the 13 gains come from different places. All 13 gains were on negated prompts, where the uncut edit had 2 correct answers, random cuts reach an expected 12.25, and rescue reaches 15. Most of the overall advantage comes instead from supporting prompts, where random cuts break answers that were already correct. A fixed 24-token limit also gave a similar total in a separate run (161 correct in Study~2, against 160 for rescue), a comparison that was not registered.
+
+\paragraph{The joint replication on a second model failed.} \emph{Preregistered} (Study~6). We refitted the edit on Qwen3.5-0.8B with the recipe frozen. The protocol required two results to hold together: lower stopping probability after the rejection, and a benefit from rescue. \textbf{The joint replication failed.} Stopping probability rose by $+1.86$ points $[0.93, 2.80]$, opposite to the registered direction. Rescue did help, by $+3.47$ points $[1.85, 5.09]$ on 432 prompts ($p = 0.00008$), or 15 of 23 net lost answers, but 14 of its 15 gains were on insufficient prompts rather than negated ones. Suppressed stopping after a rejection is therefore not a general explanation of why rescue helps.
+

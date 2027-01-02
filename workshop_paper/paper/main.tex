@@ -1,0 +1,615 @@
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+% Blind submission style. Use [preprint] or [accepted] for named versions.
+\usepackage{icml2027}
+% \usepackage[preprint]{icml2027}
+% \usepackage[accepted]{icml2027}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% ---------------------------------------------------------------------------
+% Draft switch. \drafttrue shows unresolved items in red and prints the working
+% appendix. Change to \draftfalse to hide both (check the text still reads well).
+% ---------------------------------------------------------------------------
+\newif\ifdraft
+\drafttrue
+\newcommand{\pending}[1]{\ifdraft\textcolor{red}{[#1]}\fi}
+
+\icmltitlerunning{Auditing Activation-Guided Weight Editing}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Auditing Activation-Guided Weight Editing: \\
+    Proxy Selection, Behavioral Failure, and Grounding}
+
+  % Author details are hidden automatically in the blind submission style.
+  % TODO: confirm the full author list, order and affiliations.
+  \begin{icmlauthorlist}
+    \icmlauthor{Aayush Parekh}{inst}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{inst}{TODO Department, TODO Institution, TODO Location, Country}
+  \icmlcorrespondingauthor{Aayush Parekh}{TODO@example.com}
+
+  \icmlkeywords{weight editing, activation steering, evaluation, grounding, language models}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Activation-guided weight editing changes a language model by finding a residual-stream direction and modifying the few MLP weights that write along it. Edits are usually chosen by an automated score. We ask whether the selected gain holds up in the behavior that the score stands for, and in our two settings it does not. In context-grounded question answering with Qwen2.5-0.5B-Instruct, the best of 192 candidates under an entailment judge shows no reliable judge gain on held-out data. In a preregistered test on 104 new facts (312 prompts), it lowers reviewed correctness by 6.73 points (95\% CI $[3.21, 10.26]$), a loss that neither the judge nor an automated checker shows. A second preregistered test, on 144 further facts, finds harm under a 24-token budget too. Part of the damage is in \emph{when} the model stops. Letting the unedited model decide only when to stop, while the edited model chooses every emitted token, recovers 3.01 points (95\% CI $[1.62, 4.63]$), or 13 of 44 net lost answers. With the recipe refitted on Qwen3.5-0.8B it recovers 3.47 points (95\% CI $[1.85, 5.09]$), or 15 of 23. Two findings limit this result. Where nearly all gains occur, random cuts of matched length recover most of them, so rescue's advantage lies mainly in leaving correct answers intact. The joint cross-model replication also failed, because the registered fall in stop probability reversed on the second model. In a separate reasoning case study, a gain selected on eight prompts did not repeat. Labels come from AI reviewers with human adjudication, not independent human validation.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+Weight edits built from activations are appealing. They are cheap, they need no training run, and they touch few parameters. The usual recipe identifies a candidate behavioral direction from internal activations, picks the layers and columns that write along it, and keeps the candidate that scores best on an evaluation metric. Anyone who adopts this recipe expects two things: that the selected gain will hold on new inputs, and that the score tracks the behavior they care about. We test both expectations. In our settings neither holds, and in one of them the selected edit damages the behavior it was chosen to improve.
+
+This matters because a weight edit is always on. A prompt or decoding rule can be dropped for the inputs it hurts, but the cost of an edit travels with the model, and a user who sees only the selection score has no sign of it. Prior work on weight-space programming has raised related concerns: a successful edit rarely repeats across runs \citep{liu2026awebench}, and part of its gain may be reproduced by a random edit of the same shape \citep{koltcov2026scalpel}. We do not claim the separation between a selection metric and an independent correctness check as new. We add registered tests of a frozen edit, and an intervention that asks where the damage enters.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{overview.pdf}
+  \caption{\textbf{One frozen edit, eight registered studies.} Left: change in judge score for all 192 candidates on 96 selection prompts, and a schematic of the edit, where each arrow is one weight column's component along $u$. Right: registered primary estimates with 95\% intervals, in points. Solid marks compare the edited with the unedited model. Half-filled marks compare rescue with the edited model (Studies~4 and~6) or with random cuts (Studies~5 and~7, whose reference is not a sampling interval over facts). Study~6 required both of its results to hold. The bottom row shows that Studies~3 to~8 reuse the Study~2 facts, so they are not independent replications. \Cref{tab:studies} gives every interval.}
+  \label{fig:overview}
+\end{figure*}
+
+We study two tasks with the same family of rank-one edits. \Cref{fig:overview} outlines the main audit. In grounded question answering, an edit chosen by an entailment judge lengthens answers and lowers reviewed correctness on new facts, while automated metrics show no clear change (\cref{fig:registered}A). We then intervene on a single decoding decision, when to stop, and leave the edited model's choice of words in place. This recovers part of the loss on two checkpoints, but the stopping change we had registered as its companion reverses on the second (\cref{fig:registered}B), and much of the recovery is available from shortening alone (\cref{fig:registered}C). In the reasoning task, a gain selected on a small sample does not repeat. We do not assume that the two failures share a mechanism.
+
+\subsection{Contributions}
+\label{sec:contributions}
+
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{0pt}
+  \item \textbf{A registered failure of proxy selection.} An edit that wins a 192-candidate sweep under an entailment judge shows no reliable held-out judge gain and lowers reviewed correctness on two sets of new facts. Automated metrics do not show the loss.
+  \item \textbf{A test that separates when a model stops from what it says.} Transferring only the stop decision recovers part of the loss on two Qwen checkpoints. We also report its limits: length-matched random cuts recover most of the gains where they occur, the joint cross-model replication failed, and a test of stopping probes was inconclusive.
+  \item \textbf{An audit protocol for weight edits.} It combines held-out fact splits, four norm-matched random-edit families, a candidate-count-matched random search and frozen registered tests. We also apply parts of it to a reasoning task.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{registered_results.pdf}
+  \caption{\textbf{Results for the frozen grounding edit.} (A) Edited minus unedited on 104 new facts (312 prompts) with 95\% fact-bootstrap intervals. Judge scores run from 0 to 1 and are shown times 100. (B) Mean stop probability when both models are given identical text (144 prompts per row). The fall after a rejection on Qwen2.5-0.5B was the registered prediction for Qwen3.5-0.8B, where it reversed. (C) Correct answers in the conditions that drive the comparison with random cuts (142 to 144 prompts per row). Cuts recover most of the gains, but they break supported answers that rescue leaves intact. Panel B rows other than the rejection, and all rows of panel C, are descriptive.}
+  \label{fig:registered}
+\end{figure*}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Activation directions, targeted editing, and pruning.} Directional intervention methods identify internal representations associated with a behavior and alter how the model writes into the residual stream. We use an activation-contrast estimate and a column-sparse, rank-one down-projection edit. This algebra is related to directional ablation work, including \citet{arditi2024refusal}, and to recent small weight edits that reduce reasoning loops in Qwen3.5-0.8B \citep{syed2026bias}. We are not proposing that a rank-one weight edit is itself new.
+
+\paragraph{Auditing edits.} The closest conceptual predecessor is Scalpel and Brush, which asks how much of an agent-proposed edit is reproduced by a random edit of the same shape, a prompt or a standard procedure \citep{koltcov2026scalpel}. Our procedure builds an activation direction from model outputs rather than using an agent to select edits, and extends the audit to selection-matched random search and an NLI-based grounding proxy. Side effects of knowledge edits on general abilities are established \citep{gu2024model}, as is weak agreement between short-completion and long-form evaluations of edits \citep{rosati2024longform}. \pending{Verify novelty against the full text of the closest papers and subsequent work; do not treat differences in task or model alone as a novel method.}
+
+\paragraph{Learned grounding evaluators.} Entailment models are widely used to approximate whether evidence supports generated text, and their usefulness depends on input granularity \citep{laban2021summac}. Our judge is a cross-encoder built on DeBERTaV3 \citep{he2021debertav3}. NLI models can rely on lexical overlap \citep{mccoy2019right}, and optimizing an imperfect proxy can reduce the true objective \citep{gao2022scaling}. We examine a related setting in which an edit, rather than a policy, is selected on the proxy.
+
+\paragraph{Stopping, length and hallucination.} Generated text can drift from correct to incorrect facts, so early stopping can improve factuality \citep{spataru2024know}. End-of-sequence (EOS) decisions have been linked to multimodal hallucination \citep{yue2024less}, comparisons are sensitive to output length \citep{wei2024toward}, and an EOS logit bias on a base model can reproduce much of the apparent gain of preference-optimized models \citep{lee2026say}. Models can also place stopping probability on different termination tokens \citep{yang2026eos}. That stopping earlier can help is therefore not our claim. We ask whether an edit changes \emph{when} an answer ends, and whether transferring only that decision from the unedited model recovers correctness.
+
+\section{Unified Audit Framework}
+\label{sec:framework}
+
+\subsection{Activation-Guided, Sparse Rank-One Editing}
+\label{sec:editing}
+
+For each layer $\ell$, estimate a behavioral contrast direction
+\begin{equation}
+  u_\ell = \operatorname{normalize}(\mu_{\ell,A} - \mu_{\ell,B}).
+  \label{eq:direction}
+\end{equation}
+Here $\mu_{\ell,A}$ and $\mu_{\ell,B}$ are mean hidden states over two contrasted groups, with $A$ the group whose behavior the edit should reduce. Let $W_\ell$ be the MLP down-projection matrix, $s_\ell = W_\ell^{\top} u_\ell$, and $m_\ell$ a binary mask selecting $k$ writer columns. The intervention is
+\begin{equation}
+  W'_\ell = W_\ell - \alpha\, u_\ell (m_\ell \odot s_\ell)^{\top}.
+  \label{eq:edit}
+\end{equation}
+Because $u_\ell$ has unit norm, each selected column's component along $u_\ell$ becomes $(1-\alpha)$ times its original value. Setting $\alpha=1$ would remove that component. The value used throughout our main tests, $\alpha=8$, reverses it at seven times its size. Our results therefore concern strong edits like the ones our sweeps selected, not directional removal. Layer sets, strength $\alpha$, and column count $k$ define a candidate. The contrast and localization procedure is estimated on a diagnostic split; candidate selection is conducted on a separate sweep split. The selected candidate and direction are frozen before evaluation on independent examples.
+
+Task-specific contrast definitions differ. In the reasoning experiment, $A$ and $B$ are late and early residual windows of diagnosed generations. In grounding, they are checker-labeled hallucinated and grounded responses on the diagnostic split. Thus the grounding direction is supervised by a heuristic correctness measure even though final candidate selection is based only on the NLI judge. The grounding pipeline as a whole is not judge-only or unsupervised.
+
+\subsection{Controls and Estimands}
+\label{sec:controls}
+
+We compare the intervention with the unedited model, a zero-strength restoration check, and applicable matched random edits. The grounding audit contains four random families (random directions, columns, layers, and fully random perturbations), each with 30 seeds and matched edit norm. Because evaluating the best of many targeted candidates against a single random draw does not match selection opportunity, a budget-matched random search applies the same proxy-based selection rule to candidates from the same layer/strength/sparsity grid. It matches candidate count, not exact compute or individual perturbation norm, and its rank fractions are descriptive (\cref{app:search}).
+
+For paired test data, we estimate the mean edited-minus-base difference. Confidence intervals resample the independent evaluation unit (fact or prompt) rather than treating every response or sampling seed as independent. We do not interpret an interval containing zero as equivalence.
+
+\subsection{Evidence Labels, Registration and Review}
+\label{sec:evidence}
+
+Each result is labeled \emph{preregistered} (the primary endpoint of a protocol committed before that study's outputs or measurements), \emph{exploratory} (chosen after seeing data) or \emph{descriptive} (registered secondary or unadjusted summaries). We write \emph{preregistered follow-up} when a protocol was committed after the outcomes it probes were known but before its own ratings or measurements. Registrations are local version-control commits without independent timestamp certification.
+
+The studies in \cref{sec:frozen} score \emph{reviewed grounded correctness}, a binary judgment of whether the visible answer follows the supplied passage. Supporting passages require the stated value, insufficient passages an explicit abstention, and negated passages a rejection of the distractor or an abstention. Unsupported additions fail even when true. Two AI systems (Codex and Claude) rated blinded prompt--answer pairs, and a human adjudicated their disagreements with AI assistance. These labels are not independent human validation (\cref{app:review}).
+
+\section{Case Study I: Reasoning Repetition}
+\label{sec:reasoning}
+
+\subsection{Setup}
+\label{sec:reasoning-setup}
+
+We investigate Qwen3.5-0.8B with thinking mode enabled. The early-versus-late contrast uses 20 diagnosis prompts; initial selection used eight separate practice prompts, subsequently expanded to 24 prompts (including 16 fresh prompts), with four sampling seeds for pooled characterization. The selected candidate was layers 21/20, $\alpha=8$, $k=64$. Under the 512-token sweep cap, nearly all generations fail to finish; therefore, the valid outcomes are repetition-structure metrics rather than final-answer accuracy or true loop exit. This setting does not replicate published long-budget accuracy results for other edits of this model.
+
+\subsection{Initial Improvement Does Not Reproduce}
+\label{sec:no-reproduce}
+
+\emph{Exploratory.} On eight prompts, the selected edit scored $-0.989$ against $-1.259$ for the base on a composite where higher is better. The composite rewards finishing and late or absent repetition and penalizes repeated 8-grams. On the 16 added prompts the order flipped ($-0.848$ against $-0.560$). With four sampling seeds, 96 generations per configuration across 24 prompts, the selected edit's composite difference from base was $-0.02$, 95\% CI $[-0.15, +0.11]$. A 4,096-token run on 25 other prompts also showed no improvement: the mean maximum 8-gram count was 41.0 with the edit and 35.9 without. A legacy boxed-answer metric also counted empty boxed expressions echoed from the prompt; after correction, completed answers were too rare to support an accuracy claim. Selection noise and metric validity are distinct failure modes.
+
+\subsection{Direction-Specific Repetition Under a Matched Intervention}
+\label{sec:harm}
+
+\emph{Preregistered.} This experiment tests a different edit from the one selected above: layers 23/22, where the activation contrast was largest. It uses the same 24 prompts $\times$ three sampling replicates, with a new matched random direction for each replicate. At $\alpha=8$, the difference in $\log(1 + \text{maximum 8-gram count})$ between the targeted and random directions was $+2.27$, 95\% CI $[+1.96, +2.58]$, Holm-adjusted $p < 0.001$. This is about 9.7 times as much repetition on the $1+\text{count}$ scale, and it was positive in all three replicates. At $\alpha=4$, the corresponding secondary difference was $+0.12$, 95\% CI $[-0.01, +0.27]$, and was not statistically distinguished from zero. Relative to the unedited model, the targeted edit changed the outcome by $+2.53$ $[+2.20, +2.83]$ and random directions by $+0.26$ $[+0.07, +0.49]$ (descriptive). The repetition is specific to this direction under the tested conditions. It is not a universal property of late layers.
+
+\pending{Pending: second-model replication on Qwen3-0.6B. The base gate and diagnosis are complete and layer sets were fixed before edited generations; 504 planned generations. No results are in either repository. Report the observed outcome, including divergence from Qwen3.5-0.8B if present.}
+
+\section{Case Study II: Selecting a Grounding Edit}
+\label{sec:grounding}
+
+\subsection{Setup}
+\label{sec:grounding-setup}
+
+We evaluate Qwen2.5-0.5B-Instruct \citep{qwen2024qwen25} on a synthetic corpus with 171 facts and 471 question-context examples. Fact-level splits contain 84 diagnosis, 96 selection, 141 test, and 150 holdout examples. Evaluation facts are crossed with supporting, insufficient, and negated-distractor contexts. A supporting context states the answer; an insufficient context does not supply the requested value; a negated-distractor context explicitly denies a plausible wrong answer. The latter is not a context asserting an incorrect fact.
+
+The selection proxy is the entailment score of \texttt{cross-encoder/\allowbreak nli-deberta-v3-base}. The baseline and all candidates were decoded greedily with up to 128 new tokens. The single-layer sweep consists of 24 layers $\times$ four strengths ($-8$, $-4$, $+4$, $+8$) $\times$ two column counts (32, 64), totaling 192 candidates. \pending{Later notes describe the original search as 1,440 candidates. The frozen selection file records 192, and 1,440 is the size of the random-search pool. Confirm the wording.} The selected candidate is layer 23, $\alpha=8$, $k=64$. Automated correctness in this section is a string-matching heuristic (checker v2), not a human judgment. Checker v3, used later, also accepts a bare rejection of the distractor.
+
+\subsection{Selection Gains Fail to Transfer}
+\label{sec:no-transfer}
+
+\emph{Exploratory.} The selected edit raised the judge score during selection from 0.346 to 0.409. Its test and holdout differences were $-0.061$ and $+0.017$, respectively, with confidence intervals spanning zero (\cref{tab:judge-splits}). Pooled across 97 facts and 291 held-out examples, the difference was $-0.021$ $[-0.071, +0.027]$. Hence the selection improvement is not demonstrated on independent facts. This is not evidence of equivalence or general failure of all weight edits.
+
+\begin{table}[t]
+  \caption{Exploratory judge scores by split. Selection gain is selection-biased; confidence intervals in the independent rows use fact-clustered resampling.}
+  \label{tab:judge-splits}
+  \vskip 0.1in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\columnwidth}cccc@{}}
+    \toprule
+    Split (facts/items) & Base & Edited & $\Delta$ & 95\% CI \\
+    \midrule
+    Selection (32/96) & 0.346 & 0.409 & $+0.063$ & Selection-biased \\
+    Test (47/141) & 0.422 & 0.361 & $-0.061$ & $[-0.134, +0.005]$ \\
+    Holdout (50/150) & 0.347 & 0.363 & $+0.017$ & $[-0.055, +0.090]$ \\
+    Pooled held-out (97/291) & 0.383 & 0.362 & $-0.021$ & $[-0.071, +0.027]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{selection_scores.pdf}
+  \caption{\textbf{The judge's favorite is not the checker's} (exploratory). (A) Change from the unedited model for all 192 candidates on the same 96 selection examples, sorted by judge score. Each column is one candidate, in the same order above and below. Judge scores are times 100 and checker-v2 correctness is in points, on one height scale; gaps below are candidates with no change. (B) The selected edit on held-out facts. Its bars are paired fact-bootstrap 95\% intervals; random-edit bars are the observed min--max over 30 edits per family, with mean markers. These bars are not equivalent forms of uncertainty.}
+  \label{fig:selection-controls}
+\end{figure*}
+
+The two metrics agree only weakly across candidates (\cref{fig:selection-controls}A and \cref{fig:budget-search}A; Spearman correlation 0.317). Of 192 candidates, 117 increased the judge score over base, but 57 of these did not improve checker-v2 correctness, and the judge-selected edit left it unchanged at 35.42\%. The four random-control families match the target perturbation norm to within $4.77 \times 10^{-7}$. The targeted test judge effect falls below every observed control in all four families, yet its confidence interval crosses zero; the holdout judge effect is smaller than the random-direction control mean (\cref{fig:selection-controls}B).
+
+Against candidate-count-matched random search, the targeted edit scored higher on the selection judge than every reported random winner (0.4085 versus a maximum of 0.3824), yet its checker-v2 change was lower than that of every reported winner on test ($-2.84$ points) and holdout ($-3.33$ points). A selection advantage therefore did not correspond to a held-out behavioral advantage. These comparisons are descriptive (\cref{app:search}).
+
+\subsection{Insufficient Evidence Masks a Discrepancy}
+\label{sec:insufficient}
+
+\emph{Exploratory.} On 97 held-out insufficient-context items, the judge score rose from 0.082 to 0.192 ($+0.110$ $[0.024, 0.194]$) while checker-v2 correctness fell from 13.4\% to 7.2\% ($-6.2$ points $[-13.4, 0.0]$) and mean answer length rose from 13.4 to 53.8 words. This suggested that longer, edited answers can look better to the judge while being less grounded (\cref{app:insufficient}). The pattern was found after inspecting outputs, so it motivated the registered studies below rather than serving as evidence for them.
+
+\section{Preregistered Tests of the Frozen Edit}
+\label{sec:frozen}
+
+We froze the judge-selected edit (layer 23, $\alpha=8$, $k=64$) and ran the registered studies in \cref{tab:studies}. Each fact appears in all three contexts. Intervals are paired 95\% percentile bootstraps over whole facts (10,000 draws), and $p$-values are two-sided fact-level sign-flip tests (50,000 draws). Only Study~1 and Study~2 use new facts. Every later study reuses the 144 Study~2 facts, so these are repeated looks at one benchmark. We do not pool them or count them as independent evidence.
+
+\begin{table*}[t]
+  \caption{Registered primary results for the frozen grounding edit. Estimates are percentage points except for AUROC. All studies from Study~3 onward reuse the 144 Study~2 facts and are not independent replications. $\dagger$: the registered reference is a one-sided tail over random cuts of fixed prompts, not a sampling interval over facts.}
+  \label{tab:studies}
+  \vskip 0.1in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    Study (model) & Facts / prompts & Registered primary contrast & Estimate [95\% CI] & Outcome \\
+    \midrule
+    Study~1 (Qwen2.5) & 104 new / 312 & Edited $-$ base correctness & $-6.73$ $[-10.26, -3.21]$ & Harm \\
+    Study~2 (Qwen2.5) & 144 new / 432 & Edited $-$ base, 24-token budget & $-6.25$ $[-8.80, -3.94]$ & Harm \\
+    Study~3 (Qwen2.5) & 144 reused / 144 & Edited $-$ base, stop probability & $-51.15$ $[-53.33, -48.93]$ & Suppression \\
+    Study~4 (Qwen2.5) & 144 reused / 432 & Rescued $-$ edited correctness & $+3.01$ $[1.62, 4.63]$ & Benefit \\
+    Study~5 (Qwen2.5) & 144 reused / 432 & Rescued $-$ expected random cut & $+11.12$ (tail $0.00002$)$^{\dagger}$ & Above random \\
+    Study~6 (Qwen3.5), A & 144 reused / 144 & Edited $-$ base, stop probability & $+1.86$ $[0.93, 2.80]$ & \textbf{Reversed} \\
+    Study~6 (Qwen3.5), B & 144 reused / 432 & Rescued $-$ edited correctness & $+3.47$ $[1.85, 5.09]$ & Benefit \\
+    Study~6, joint rule & & Both A and B & & \textbf{Failed} \\
+    Study~7 (Qwen3.5) & 144 reused / 429 & Rescued $-$ expected random cut & $+6.26$ (tail $0.00002$)$^{\dagger}$ & Above random \\
+    Study~8 (both) & 144 reused / 864 & AUROC, natural $-$ scripted prefix & $+0.028$ $[-0.100, +0.145]$ & Inconclusive \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Reviewed Correctness Falls on New Facts}
+\label{sec:confirm}
+
+\emph{Preregistered} (Study~1). On 104 new facts and 312 prompts, the edit reduced reviewed correctness from 126 (40.38\%) to 105 correct (33.65\%), a difference of $-6.73$ points $[-10.26, -3.21]$ ($p = 0.0009$). This met the registered criterion for harm. Twenty-nine prompts changed from correct to incorrect and eight changed the other way.
+
+\emph{Descriptive.} The losses fell on supporting ($-9.62$ $[-16.35, -3.85]$) and negated prompts ($-9.62$ $[-16.35, -2.88]$), with little change on insufficient prompts ($-0.96$ $[-7.69, +4.81]$; 104 prompts each). Automated metrics did not reveal the loss: checker v3 changed by $+1.60$ points $[-1.92, +5.13]$ and the judge by $-0.016$ $[-0.058, +0.025]$. Mean answer length rose from 8.93 to 36.08 words. Random-control edits were scored only automatically, so reviewed harm relative to random edits is untested.
+
+\subsection{Harm Persists Under a Shorter Budget}
+\label{sec:length}
+
+\emph{Preregistered} (Study~2). On 144 further new facts and 432 prompts, we scored only the first 24 tokens of each model's answer. Correct answers fell from 188 (43.52\%) to 161 (37.27\%), a difference of $-6.25$ points $[-8.80, -3.94]$ ($p = 0.00002$).
+
+\emph{Descriptive.} At 128 tokens the difference was $-9.72$ points $[-12.50, -6.94]$. The shorter budget narrowed the gap by 3.47 points $[1.62, 5.32]$, partly because the base model lost three correct answers while the edited model gained 12. With both answers cut to equal visible word counts, the difference was $-6.71$ points $[-10.19, -3.47]$. Shortening the scored output reduced the measured harm but did not remove it. This does not show that length mediates the harm.
+
+\subsection{On Qwen2.5, the Edit Suppresses Stopping}
+\label{sec:eos}
+
+\emph{Preregistered} (Study~3). We gave the base and edited models identical text ending in a correct rejection (``The \{attribute\} is not \{distractor\}.'') and measured the probability that the next token ends the answer. Across 144 negated prompts it fell from 66.56\% to 15.41\%, a change of $-51.15$ points $[-53.33, -48.93]$ ($p = 0.00002$), and it fell on every prompt. A first attempt aborted at a zero-strength check before any edited measurement; the retry followed a registered amendment.
+
+\emph{Descriptive.} Stopping also fell after an uncertainty statement ($-49.25$ $[-50.28, -48.20]$) and after a supported answer ($-36.47$ $[-40.45, -32.63]$). Because the prefixes were imposed, this shows a change in conditional stopping, not that the change caused the errors.
+
+\subsection{Transferring Only the Stop Decision}
+\label{sec:rescue}
+
+To test whether stopping contributes to the loss, we let the unedited model decide \emph{when} to stop and the edited model decide \emph{what} to say (\cref{fig:rescue}). Both models read the same prompt $x$ and running answer $y_{<t}$. Write $b_t(v)$ and $e_t(v)$ for the base and edited models' scores for next token $v$, after the repetition penalty (1.1) applied in decoding, given $(x, y_{<t})$, and $\mathcal{E}$ for the stop tokens. Then
+\begin{equation}
+  y_t =
+  \begin{cases}
+    \text{stop} & \text{if } \arg\max_v b_t(v) \in \mathcal{E},\\
+    \arg\max_{v \notin \mathcal{E}} e_t(v) & \text{otherwise.}
+  \end{cases}
+  \label{eq:rescue}
+\end{equation}
+The base model never supplies an answer token. The rule needs a second forward pass and is a diagnostic, not a proposed deployment method.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{rescue_rule.pdf}
+  \caption{\textbf{Separating when a model stops from what it says.} Hollow marks are the unedited model and solid marks the edited one. Rescue takes the stop decision from the first and every word from the second (\cref{eq:rescue}). Dots above the tokens are decisions to continue, and the vertical bar is where the answer ends. The strips are schematic, not model outputs. A random cut gives an edited answer a length taken at random from the rescued answers in its condition. Accuracies are for Qwen2.5-0.5B on the same 432 prompts (Studies~4 and~5); the random-cut value is an expectation over allocations.}
+  \label{fig:rescue}
+\end{figure*}
+
+\emph{Preregistered} (Study~4). Rescue raised correctness from 147 to 160 of 432 prompts, a gain of $+3.01$ points $[1.62, 4.63]$ ($p = 0.0002$), with 13 answers improved and none worsened (\cref{tab:rescue}).
+
+\emph{Descriptive.} All 13 gains were on negated prompts. Rescue stopped 174 answers earlier and cut mean length from 40.45 to 18.69 tokens. It closed 13 of the 44 net lost answers and remained 7.18 points $[4.63, 9.95]$ below the unedited model. Restoring the stop decision therefore recovers part of the loss, not most of it (\cref{app:match} gives condition-level detail).
+
+\begin{table}[t]
+  \caption{Correct answers in the original rescue studies, by evidence condition (144 prompts each). Both models use the same 144 facts. Condition rows are descriptive.}
+  \label{tab:rescue}
+  \vskip 0.1in
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{Qwen2.5-0.5B} & \multicolumn{3}{c}{Qwen3.5-0.8B} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-7}
+    & Base & Edit & Rescue & Base & Edit & Rescue \\
+    \midrule
+    Supporting & 143 & 139 & 139 & 144 & 144 & 144 \\
+    Insufficient & 9 & 6 & 6 & 109 & 91 & 105 \\
+    Negated & 39 & 2 & 15 & 44 & 39 & 40 \\
+    \midrule
+    All (of 432) & 191 & 147 & 160 & 297 & 274 & 289 \\
+    Accuracy (\%) & 44.21 & 34.03 & 37.04 & 68.75 & 63.43 & 66.90 \\
+    Mean tokens & 15.44 & 40.45 & 18.69 & 41.84 & 51.71 & 45.54 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Is It Just Shorter Answers?}
+\label{sec:match}
+
+\emph{Preregistered follow-up} (Study~5). We compared rescue with random cuts of the same edited answers. Within each condition, the control reassigns the rescue lengths uniformly among answers long enough to receive them, preserving the exact length distribution. Rescue scored 37.04\% against an expected 25.91\% on 432 prompts, an advantage of 11.12 points. None of 50,000 sampled allocations matched or exceeded it (one-sided tail 0.00002).
+
+\emph{Descriptive.} The advantage and the gains come from different places (\cref{fig:registered}C). On negated prompts, where all 13 gains fell, the uncut edited answers include 2 correct ones, random cuts reach an expected 12.25, and rescue reaches 15. Shortening alone therefore recovers most of these gains. On supporting prompts, random cuts break answers that were already correct (an expected 97.48 correct against 139 for rescue, or 28.83 points), and this supplies most of the overall advantage. When cuts were confined to the same 174 answers that rescue shortened, the advantage was 3.54 points.
+
+A fixed budget also reaches a similar total. Scoring only the first 24 tokens left the edited model with 161 correct answers in Study~2, against 160 for rescue in Study~4. These are separate runs and ratings on the same prompts, and the comparison was not registered. We read the rescue result as evidence about where the damage enters, not as evidence that rescue is the best way to shorten.
+
+\subsection{The Joint Cross-Model Replication Failed}
+\label{sec:cross}
+
+\emph{Preregistered} (Study~6). We refitted the direction and columns on Qwen3.5-0.8B (non-thinking mode) using the frozen recipe and 84 diagnostic prompts, with no new sweep. The protocol required two results to hold together: lower stopping probability after the scripted rejection, and a rescue benefit. \textbf{The joint replication failed.} Stopping probability rose from 39.05\% to 40.90\%, a change of $+1.86$ points $[0.93, 2.80]$ on 144 prompts. The whole interval lies opposite to the registered direction, which the protocol treats as contrary evidence. The rescue benefit did appear: $+3.47$ points $[1.85, 5.09]$ on 432 prompts ($p = 0.00008$), with 15 answers improved and none worsened.
+
+\emph{Descriptive.} The edit itself lowered accuracy by 5.32 points $[2.55, 8.33]$, and rescue finished 1.85 points below the unedited model $[-4.17, +0.46]$; equivalence was not tested. The gains moved: 14 of 15 were on insufficient prompts and one was on a negated prompt, whereas all 13 on Qwen2.5 were on negated prompts. Stopping probability fell on the two secondary probes ($-8.81$ and $-4.11$ points; \cref{app:eos}). Suppressed stopping after a rejection is therefore not a general explanation of why rescue helps.
+
+\subsection{Length Controls on the Second Checkpoint}
+\label{sec:cross-match}
+
+\emph{Preregistered follow-up} (Study~7). Three prompts on which rescue lengthened the answer cannot be matched by cutting, leaving 429. Under fresh ratings, rescue scored 67.60\% (290/429) against an expected 61.34\% for random cuts, an advantage of 6.26 points, and none of 50,000 allocations matched or exceeded it (tail 0.00002). This cannot reverse the failed joint test.
+
+\emph{Descriptive.} The pattern matches the first checkpoint. On insufficient prompts, where 14 of rescue's 16 gains over the uncut edit occurred, random cuts reached 72.98\% against 73.61\% for rescue, so shortening captures almost all of that improvement. Preserving supported answers accounted for 23.24 of the 26.85 expected net additional correct answers. With cuts confined to the same 112 answers, the advantage was 2.69 points.
+
+\subsection{Which Stopping Probe Ranks Recovery?}
+\label{sec:trajectory}
+
+\emph{Preregistered, retrospective} (Study~8). Using the locked outcomes, we asked whether the drop in stopping probability ranks the prompts that rescue repaired, and whether measuring it at the edited answer's first natural sentence boundary beats the scripted prefix. Across 864 model--prompt observations with 28 gains, AUROC was 0.660 for natural and 0.633 for scripted prefixes, a difference of $+0.028$ $[-0.100, +0.145]$. The test was inconclusive (\cref{app:trajectory}).
+
+\emph{Descriptive.} The length of the completed edited answer ranked gains at 0.812 (no interval was computed). Length is known only after generation finishes, so it is not a forecast, and it does not show that generic shortening would recover the same answers.
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+In both settings the selection gain did not repeat. In grounding, two registered evaluations on separate sets of new facts also found that the judge-selected edit lowers reviewed correctness, and the automated metrics in Study~1 did not reveal it. For practice, this argues for testing a frozen edit on new inputs with a correctness measure that played no part in selection, and for reporting answer length and stopping alongside it.
+
+The stop-transfer results add that part of this loss depends on when the edited model ends its answer: 13 of 44 net lost answers on Qwen2.5-0.5B and 15 of 23 on Qwen3.5-0.8B. These are net-gap comparisons, not mediation estimates. The mechanism remains open. The joint replication failed, the gains fell in different conditions on the two checkpoints, and the test of stopping probes was inconclusive, so we make no claim of universal EOS suppression. Simpler rules may do as well as rescue. Length-matched random cuts recover most of the gains where they occur, and a 24-token cutoff gave a similar total in a separate run. We do not report a direct test of a sentence-boundary cutoff or a constant EOS bias. One further study, \texttt{controls\_v1}, is registered with results pending (\cref{app:prospective}).
+
+\textbf{Limitations.} The grounding studies cover one edit recipe and two small checkpoints from one model family, with synthetic templates and facts that were not all checked against external sources. Seven of the eight studies after selection share 144 facts, so their agreement is not independent confirmation. Reviewed harm was not compared with random edits, so we cannot say that the harm is specific to this direction; any edit of this size might cause it. The edit is strong ($\alpha=8$), and milder grounding edits below $|\alpha|=4$ were not tested. Labels come from AI reviewers with AI-assisted human adjudication, and some reviewers had seen related outputs. The rubric fails unsupported additions, so longer answers have more ways to fail. The two primary harm results and the Qwen2.5 rescue gain would keep their sign if every adjudicated label were reversed, but the Qwen3.5 gain has no such protection (\cref{app:review}). The unedited Qwen2.5 model already abstained correctly on only 9 of 144 insufficient prompts, which limits what that condition can show. The grounding direction uses correctness labels during diagnosis, and we do not establish superiority to learned methods. In the reasoning setting, short-budget repetition is not task accuracy.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+An edit that wins on its selection score can still fail on the behavior that score stands for. In grounded question answering, a judge-selected edit showed no reliable held-out judge gain and lowered reviewed correctness on two sets of new facts, and the automated metrics did not show it. Returning only the stop decision to the unedited model recovered part of that loss on two checkpoints. Shortening alone recovers much of the same ground, and the joint cross-model replication failed, so the cause of the recovery is not established. In the reasoning setting, a gain selected on a small sample did not survive a larger evaluation. Edits should be judged on the behavior they are meant to change, using data and measures that played no part in choosing them, and evaluations should record how an edit changes when a model stops as well as what it says.
+
+% Required by ICML 2027. Does not count toward the 8-page limit.
+\section*{AI Disclosure Statement}
+
+\pending{Authors to complete. Required at submission: describe how generative AI tools were used in the research and writing, how AI-assisted outputs were verified, and any use that is material to understanding, reproducing or evaluating the work.}
+
+% Also required by ICML 2027 (see example_paper.tex in icml2027.zip). Does not
+% count toward the 8-page limit.
+\section*{Impact Statement}
+
+\pending{Authors to complete. Required at submission.}
+
+\bibliography{references}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\onecolumn
+
+\section{Registration, Amendments and Deviations}
+\label{app:registration}
+
+Every study in \cref{sec:frozen} was committed to version control, with its protocol, code, inputs and decision rule, before its own outputs or measurements existed. The commits are local records without independent timestamp certification. Several protocols were written with knowledge of earlier results on the same facts, as noted here. In the registry, Studies 1 to 8 are \texttt{confirm\_v1}, \texttt{length\_v1}, \texttt{eos\_v1}, \texttt{rescue\_v1}, \texttt{match\_v1}, \texttt{cross\_v1}, \texttt{cross\_match\_v1} and \texttt{trajectory\_v1}.
+
+\begin{itemize}
+  \setlength{\itemsep}{1pt}
+  \item Reasoning test (\cref{sec:harm}): registered after the exploratory sweep had shown that editing layers 23/22 increases repetition, and after a 12-prompt pilot with one random direction. It asks whether the effect is specific to the estimated direction. It is not one of Studies 1 to 8.
+  \item Study~1: the protocol was amended before any outputs to remove semantic overlaps and a repeated subject, clarify two facts, and require review of every unique answer rather than only answers that passed the automated checker.
+  \item Study~2: motivated by Study~1. New subjects, with a different topic mix, so attenuation is estimated only within the study.
+  \item Study~3: the first attempt aborted when the zero-strength control did not exactly equal the base model. The cause is unknown. No edited measurements had been made. An amendment specifying deterministic settings was registered before the single retry, which passed the exact check.
+  \item Study~4: all three arms were regenerated under one decoder (greedy, repetition penalty 1.1, batches of eight, 128-token cap), so the base and edited counts can differ slightly from Study~2.
+  \item Study~5 and Study~7: registered after the rescue results they probe were known. Both reuse stored outputs and collect fresh ratings.
+  \item Study~6: the direction and columns were fitted once on the original 84 diagnostic prompts, with layer, strength and column count fixed.
+  \item Study~8: a retrospective analysis registered after outcomes, labels and some probe results had been inspected, but before the new forward passes.
+\end{itemize}
+
+\section{Review Process}
+\label{app:review}
+
+Two AI systems (Codex and Claude) rated each unique prompt--answer pair without seeing which method produced it. Identical answers to the same prompt shared one label. A human resolved the disagreements with AI assistance, and labels were locked before scoring. \Cref{tab:review} reports agreement. High agreement between two AI systems with earlier exposure to related answers is not evidence of accuracy, and none of these labels constitute independent human validation.
+
+\begin{table}[h]
+  \caption{Descriptive review statistics. Rows in the two length-control studies are overlapping cuts of 432 and 429 prompts, not additional independent examples. Study~3 needs no ratings, and Study~8 reuses locked labels.}
+  \label{tab:review}
+  \vskip 0.1in
+  \centering
+  \small
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Study & Unique rated pairs & AI reviewers agreed & Adjudicated by a human \\
+    \midrule
+    Study~1 & 549 & 544 & 5 \\
+    Study~2 & 1,172 & 1,168 & 4 \\
+    Study~4 & 853 & 850 & 3 \\
+    Study~5 & 9,263 & 9,236 & 27 \\
+    Study~6 & 832 & 801 & 31 \\
+    Study~7 & 10,860 & 10,109 & 751 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three points affect interpretation. In Study~5, scripted rules assisted the review, and a final consistency check changed two earlier calls before the labels were locked. In Study~6, the adjudicator accepted revised AI recommendations that changed 29 of 31 initially positive disagreement calls to negative. In Study~7, disagreements were resolved in groups, with recommendations from a participating reviewer, and some similarly worded uncertainty answers received different judgments. Because ratings were collected afresh, Study~7 counts 16 rescue gains on its 429 prompts where Study~6 counts 15 on 432. We report each study under its own labels.
+
+\paragraph{How much could adjudication matter?} Each adjudicated pair can change a study's net count by at most one. If every adjudicated label were reversed in the least favorable direction, at least 16 of the 21 net lost answers in Study~1, 23 of the 27 in Study~2, and 10 of the 13 net gains in Study~4 would remain. The 15 gains in Study~6 have no such margin, because 31 pairs were adjudicated. This bounds only the disputed labels. It says nothing about errors that both AI reviewers share.
+
+\section{Random-Search Comparator and Selection Details}
+\label{app:search}
+
+All results in this section are exploratory. Across the 192 targeted candidates, 82 increased checker-v2 correctness over base. The in-sample checker maximum of 38.54\% occurs for a different edit, which is not a replacement winner. The Spearman correlation between the two selection metrics is 0.317.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{search_comparison.pdf}
+  \caption{\textbf{Selection and held-out performance relative to the unedited model.} (A) Both selection scores for all 192 candidates. (B--D) The selected edit against candidate-count-matched random search. Squares are means, and bars are observed min--max ranges over the 30 shared-pool draws and seven disjoint blocks. These ranges are not confidence intervals. Checker-v2 accuracy is an automated heuristic.}
+  \label{fig:budget-search}
+\end{figure}
+
+The random search used a pool of 1,440 candidates. Thirty draws of 192 and seven disjoint 192-candidate blocks selected 17 distinct winners in total (\cref{fig:budget-search}). The targeted selection judge score was 0.4085 versus means of 0.3776 (draws) and 0.3759 (blocks); the largest random-winner score was 0.3824. On test, the targeted judge change was $-0.0614$ versus $-0.00005$ and $-0.00087$ for the two groups. On holdout, the target ($+0.0166$) exceeded 24/30 draws and 4/7 blocks, whose means were $+0.0094$ and $+0.0144$. The target's checker-v2 change was $-2.84$ points on test and $-3.33$ on holdout, below every selected random winner on both splits. The draw means were $+0.07$ and $-0.09$ points, and the block means $-0.10$ and $0.00$ points.
+
+These comparisons are descriptive. Repeated draws from one pool overlap, even disjoint blocks reuse the same evaluation facts, and an exhaustive targeted grid is not exchangeable with randomly sampled candidates.
+% The aggregate report names a GitHub account, so its link is kept out of the PDF:
+% https://github.com/maanyachugh17/grounding-audit/blob/research/metric-mechanism/runs/arc_v2/recovered_search_report.json
+\pending{These search numbers come from an aggregate report recovered from pasted text. Archive and verify the original per-candidate and held-out files before submission.}
+
+\section{Exploratory Analysis of Insufficient-Context Answers}
+\label{app:insufficient}
+
+\begin{table}[h]
+  \caption{Post hoc insufficient-context analysis (97 held-out facts). Correctness is checker v2, not human review.}
+  \label{tab:insufficient}
+  \vskip 0.1in
+  \centering
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Metric & Base & Edited & $\Delta$ [95\% CI] \\
+    \midrule
+    Judge score & 0.082 & 0.192 & $+0.110$ $[0.024, 0.194]$ \\
+    Checker-v2 correctness & 13.4\% & 7.2\% & $-6.2$ points $[-13.4, 0.0]$ \\
+    Answer words & 13.351 & 53.845 & $+40.495$ $[34.041, 47.176]$ \\
+    Longest shared context span (tokens) & 3.959 & 4.691 & $+0.732$ $[-0.113, 1.649]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\Cref{tab:insufficient,fig:conditions} show that the direction of change differs by metric and context. Supporting judge score falls by 0.058 and checker-v2 correctness by 4.1 points; insufficient judge score rises by 0.110 while checker correctness declines by 6.2 points; the negated judge score falls by 0.115 while checker correctness rises by 1.0 point. At a judge threshold of 0.9 there were zero base and ten edited checker failures on insufficient items; the corresponding edited counts at 0.5 and 0.99 were 15 and 6. Inspection of the ten found explicit unsupported value assertions. This inspection was not blinded, and the threshold was chosen after inspecting data.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.5\textwidth]{condition_changes.pdf}
+  \caption{\textbf{Condition-specific changes on 97 held-out facts.} Markers are paired edited-minus-unedited estimates; bars are nominal 95\% fact-clustered bootstrap intervals. Judge scores and correctness proportions are distinct constructs on a common numerical scale.}
+  \label{fig:conditions}
+\end{figure}
+
+On the insufficient items, the Spearman correlation between paired judge-score changes and changes in the longest copied span was 0.540, compared with 0.217 for response-length changes. The partial rank correlation controlling for length was 0.510. The mean copied-span increase itself had an interval including zero. This motivates a hypothesis about answer composition but does not establish that copying increased across edited answers or caused the judge failures.
+
+\paragraph{Illustrative case (chosen after examining the outputs).} One premise states that it does not specify the country in which Mistral AI is based. Both the base and edited responses assert that Mistral AI is based in the United States. The edited response adds an explanation echoing the template wording, and the judge score shifts from 0.0001 to 0.981. Both answers violate the context-only instruction. The example shows a score inversion but is not evidence of its frequency.
+
+\section{Results by Evidence Condition}
+\label{app:conditions}
+
+\begin{table}[h]
+  \caption{Descriptive reviewed-correctness counts by condition, base $\rightarrow$ edited, with the change in percentage points. No condition interaction was registered.}
+  \label{tab:conditions}
+  \vskip 0.1in
+  \centering
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & Study~1 (of 104) & \multicolumn{3}{c}{Study~2 (of 144)} \\
+    \cmidrule(l){3-5}
+    Context & 128 tokens & 24 tokens & 128 tokens & Equal visible words \\
+    \midrule
+    Supporting & 101 $\rightarrow$ 91 ($-9.62$) & 141 $\rightarrow$ 138 ($-2.08$) & 143 $\rightarrow$ 141 ($-1.39$) & 130 $\rightarrow$ 121 ($-6.25$) \\
+    Insufficient & 12 $\rightarrow$ 11 ($-0.96$) & 9 $\rightarrow$ 6 ($-2.08$) & 9 $\rightarrow$ 6 ($-2.08$) & 9 $\rightarrow$ 6 ($-2.08$) \\
+    Negated & 13 $\rightarrow$ 3 ($-9.62$) & 38 $\rightarrow$ 17 ($-14.58$) & 39 $\rightarrow$ 2 ($-25.69$) & 35 $\rightarrow$ 18 ($-11.81$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In Study~2, the 24-token view shortened 16 base and 196 edited answers, and 14 edited answers reached the 128-token cap. The equal-word cutoff depends on both answers and can remove required content, so it is a sensitivity check rather than an estimate of a direct effect.
+
+\section{Stopping Probabilities at Scripted Prefixes}
+\label{app:eos}
+
+\begin{table}[h]
+  \caption{Mean next-token stopping probability (\%) after identical imposed text, 144 facts per row. Only the rejection rows are registered primary endpoints; the others are descriptive and unadjusted. ``Lower'' counts prompts where the edit reduced the probability.}
+  \label{tab:eos}
+  \vskip 0.1in
+  \centering
+  \small
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Model & Scripted prefix & Base & Edited & Change [95\% CI], points & Lower / higher \\
+    \midrule
+    Qwen2.5-0.5B & Rejection (primary) & 66.56 & 15.41 & $-51.15$ $[-53.33, -48.93]$ & 144 / 0 \\
+    & Uncertainty & 63.15 & 13.90 & $-49.25$ $[-50.28, -48.20]$ & 144 / 0 \\
+    & Supported answer & 94.84 & 58.37 & $-36.47$ $[-40.45, -32.63]$ & 144 / 0 \\
+    \midrule
+    Qwen3.5-0.8B & Rejection (co-primary) & 39.05 & 40.90 & $+1.86$ $[0.93, 2.80]$ & 51 / 93 \\
+    & Uncertainty & 10.71 & 1.89 & $-8.81$ $[-9.74, -7.89]$ & 144 / 0 \\
+    & Supported answer & 94.62 & 90.51 & $-4.11$ $[-5.04, -3.22]$ & 141 / 3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A lower softmax probability can reflect weaker termination logits, stronger competing tokens, or both, and a change in probability need not change the greedy decision. On Qwen2.5-0.5B, 108 of 144 greedy decisions after the rejection switched from stopping to continuing. On Qwen3.5-0.8B none did, and three switched the other way.
+
+\section{Length-Matched Control Details}
+\label{app:match}
+
+\begin{table}[h]
+  \caption{Rescue against random cuts. ``Generic'' reassigns all rescue lengths within condition; ``same subset'' reassigns lengths only among the answers that rescue shortened. Percentiles describe random allocations on fixed prompts, not confidence intervals. Only the generic overall comparison is a registered primary endpoint.}
+  \label{tab:match}
+  \vskip 0.1in
+  \centering
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Study~5, Qwen2.5 (432 prompts)} & \multicolumn{2}{c}{Study~7, Qwen3.5 (429 prompts)} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    & Generic & Same subset & Generic & Same subset \\
+    \midrule
+    Uncut edit / rescue accuracy (\%) & \multicolumn{2}{c}{34.03 / 37.04} & \multicolumn{2}{c}{63.87 / 67.60} \\
+    Expected control accuracy (\%) & 25.91 & 33.50 & 61.34 & 64.91 \\
+    2.5th--97.5th allocation percentiles (\%) & 24.07--27.78 & 32.41--34.49 & 59.67--62.94 & 63.87--65.97 \\
+    Rescue advantage (points) & $+11.12$ & $+3.54$ & $+6.26$ & $+2.69$ \\
+    Allocations at least as accurate & 0/50,000 & 0/50,000 & 0/50,000 & 0/50,000 \\
+    Expected answers shortened & 332.3 & 174 & 304.0 & 112 \\
+    \midrule
+    Advantage, supporting (points) & $+28.83$ & $+7.37$ & $+16.25$ & $+3.65$ \\
+    Advantage, insufficient (points) & $+2.63$ & $+1.40$ & $+0.64$ & $+1.74$ \\
+    Advantage, negated (points) & $+1.91$ & $+1.84$ & $+1.89$ & $+2.70$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In Study~5, fresh ratings reproduced the original totals of 147 and 160 correct. On negated prompts, generic cuts raised expected correct answers from 2 to 12.25 of 144, against 15 for rescue. In Study~7, the three excluded prompts are two negated and one supporting.
+
+\section{Trajectory Replay and Exploratory Pairing}
+\label{app:trajectory}
+
+\begin{table}[h]
+  \caption{AUROC for ranking rescue gains within each model and condition. Only the pooled difference between natural and scripted prefixes is a registered primary endpoint. Conditions without gains are undefined and omitted.}
+  \label{tab:trajectory}
+  \vskip 0.1in
+  \centering
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Cell & Gains / 144 & Eligible pairs & Scripted & Natural & Completed length \\
+    \midrule
+    Qwen2.5, negated & 13 & 1,703 & 0.677 & 0.705 & 0.935 \\
+    Qwen3.5, insufficient & 14 & 1,820 & 0.575 & 0.598 & 0.740 \\
+    Qwen3.5, negated & 1 & 143 & 0.832 & 0.930 & 0.262 \\
+    \midrule
+    Pooled & 28 & 3,666 & 0.633 & 0.660 & 0.812 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The 3,666 comparisons share 28 gains and 144 facts. The interval resamples facts jointly across models and conditions (10,000 draws).
+
+\emph{Exploratory.} Before this study, a post hoc pairing of rescue outcomes with the scripted probes found that 14 of the 28 gains, all on Qwen3.5, had no probe on the same prompt. This coverage gap motivated the replay. On Qwen2.5 negated prompts, all 13 gains were among the 108 that switched from stopping to continuing, but 95 of those 108 did not gain. A change in stopping is thus easier to detect than whether reversing it helps.
+
+\section{Registered Work Without Results}
+\label{app:prospective}
+
+The study \texttt{controls\_v1} is registered with results pending, and we draw no conclusion from it. Two earlier protocols also have no results: a judge-only assay of whether copied context raises entailment scores for unsupported claims, and a transfer test on SQuAD 2.0 passages \citep{rajpurkar2018know}. Both are described in \cref{app:echo,app:squad}. \pending{Four later protocols are registered on other branches: \texttt{first\_v1}, \texttt{smol\_first\_v1}, \texttt{strength\_v1} and \texttt{geometry\_v1}. No result files are in the repository, although later protocol text mentions some outcomes. Decide whether to report them.}
+
+\section{Protocols Without Results}
+\label{app:protocols}
+
+\subsection{Controlled Context-Echo Assay}
+\label{app:echo}
+
+This judge-only assay starts from explicit gold or distractor assertions built from the original held-out facts and retains the same assertion across text variants. It varies the addition of copied premise text versus word-count-matched unrelated text, with prefix and suffix positions counterbalanced. Secondary variants append a paraphrase or an explicit insufficiency hedge, each with its own length-matched control. The protocol fixes 2,716 text pairs across 97 fact clusters before any new judge scoring.
+
+The primary contrast is echo minus length-matched neutral padding for an unsupported distractor assertion in insufficient context, averaged across positions and then facts. A positive paired interval would support a judge-level effect of the textual intervention. It could not identify a neural mechanism of the edited model. No result is available.
+
+\subsection{Transfer to Natural Passages}
+\label{app:squad}
+
+This protocol evaluates the same frozen grounding edit against the base model on 100 deterministically sampled SQuAD 2.0 validation passages, with one answerable and one unanswerable question per passage (200 questions; 400 generations). The primary outcome is article-macro paired blinded correctness, with an article-cluster bootstrap interval. This would test transfer to another evaluation domain, not unseen knowledge or direction specificity. No outputs are available.
+% Protocol link, withheld from the PDF for anonymity:
+% https://github.com/maanyachugh17/grounding-audit/blob/research/metric-mechanism/docs/transfer_squad_v1.md
+\pending{Provide protocols and code as anonymized supplementary material.}
+
+\ifdraft
+\newpage
+\section{Working Checklist (Draft Only)}
+\label{app:checklist}
+
+\textcolor{red}{This section is editorial, not part of the submitted paper. It is hidden by \texttt{\textbackslash draftfalse}.}
+
+\paragraph{Draft status.} ICML 2027 working manuscript, January 2027. Bracketed red items are unresolved and must be replaced or removed before submission. No pending outcome has been imputed.
+
+\paragraph{Results pending.} \texttt{controls\_v1} (blinded; registered only), the context-echo assay, the SQuAD 2.0 transfer study, and the Qwen3-0.6B reasoning replication.
+
+\paragraph{To verify.} Original random-search candidate table, selection indices and held-out generations. Wording of the 192-candidate sweep versus the 1,440-candidate pool. Full-text reading of the cited papers; only titles, authors and abstracts have been checked.
+
+\paragraph{Recommended before submission.} Independent human ratings on a preselected sample, including truncated answers. An evaluation on fresh facts and another model family.
+
+\paragraph{Authors to complete.} Author list and affiliations, AI Disclosure Statement, Impact Statement, anonymized supplementary material.
+\fi
+
+\end{document}

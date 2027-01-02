@@ -1,0 +1,72 @@
+[
+ {
+  "name": "prompts",
+  "rerun": 432,
+  "published": 432
+ },
+ {
+  "name": "review rows",
+  "rerun": 1172,
+  "published": 1172
+ },
+ {
+  "name": "base over 24",
+  "rerun": 16,
+  "published": 16
+ },
+ {
+  "name": "base reached 128",
+  "rerun": 0,
+  "published": 0
+ },
+ {
+  "name": "base shortened",
+  "rerun": 38,
+  "published": 38
+ },
+ {
+  "name": "base mean words short",
+  "rerun": 10.539351851851851,
+  "published": 10.539351851851851
+ },
+ {
+  "name": "base mean words long",
+  "rerun": 10.715277777777779,
+  "published": 10.715277777777779
+ },
+ {
+  "name": "base mean words matched",
+  "rerun": 10.386574074074074,
+  "published": 10.386574074074074
+ },
+ {
+  "name": "winner over 24",
+  "rerun": 196,
+  "published": 196
+ },
+ {
+  "name": "winner reached 128",
+  "rerun": 14,
+  "published": 14
+ },
+ {
+  "name": "winner shortened",
+  "rerun": 245,
+  "published": 245
+ },
+ {
+  "name": "winner mean words short",
+  "rerun": 14.087962962962964,
+  "published": 14.087962962962964
+ },
+ {
+  "name": "winner mean words long",
+  "rerun": 30.73611111111111,
+  "published": 30.73611111111111
+ },
+ {
+  "name": "winner mean words matched",
+  "rerun": 10.386574074074074,
+  "published": 10.386574074074074
+ }
+]

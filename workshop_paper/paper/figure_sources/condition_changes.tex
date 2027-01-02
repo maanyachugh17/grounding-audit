@@ -1,0 +1,53 @@
+% Generated from runs/arc_v2/exploratory_metric_analysis.json.
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage[scaled=.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{20242C}
+\definecolor{gry}{HTML}{6A707B}
+\definecolor{mid}{HTML}{A9AEB8}
+\definecolor{hair}{HTML}{DADDE3}
+\definecolor{wash}{HTML}{F4F5F8}
+\definecolor{acc}{HTML}{3347C4}
+\definecolor{tint}{HTML}{DCE1F8}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  every node/.style={font=\fontsize{7.6}{9}\selectfont,text=ink,inner sep=1pt},
+  s/.style={font=\fontsize{6.8}{8}\selectfont},
+  g/.style={font=\fontsize{6.8}{8}\selectfont,text=gry},
+  t/.style={font=\fontsize{8.2}{9.5}\selectfont\bfseries,anchor=base west}]
+\path[draw=hair,line width=.45pt] (2.000,0.000)--(2.000,3.000);
+\node[g,anchor=north] at (2.000,-0.100) {\textminus{}20};
+\path[draw=hair,line width=.45pt] (3.500,0.000)--(3.500,3.000);
+\node[g,anchor=north] at (3.500,-0.100) {\textminus{}10};
+\path[draw=ink,line width=.5pt] (5.000,0.000)--(5.000,3.000);
+\node[g,anchor=north] at (5.000,-0.100) {0};
+\path[draw=hair,line width=.45pt] (6.500,0.000)--(6.500,3.000);
+\node[g,anchor=north] at (6.500,-0.100) {+10};
+\path[draw=hair,line width=.45pt] (8.000,0.000)--(8.000,3.000);
+\node[g,anchor=north] at (8.000,-0.100) {+20};
+\node[g,anchor=base] at (5.000,-0.620) {edited \textminus{} unedited (judge \texttimes 100, checker in points)};
+\node[anchor=west] at (0.000,2.500) {supporting};
+\path[draw=mid,line width=1.1pt] (2.953,2.670)--(5.286,2.670);
+\fill[gry] (4.125,2.670) circle (.1);
+\path[draw=ink,line width=1.1pt] (3.763,2.330)--(4.845,2.330);
+\fill[ink] (4.296,2.245) rectangle (4.466,2.415);
+\node[anchor=west] at (0.000,1.500) {insufficient};
+\path[draw=mid,line width=1.1pt] (5.362,1.670)--(7.917,1.670);
+\fill[gry] (6.652,1.670) circle (.1);
+\path[draw=ink,line width=1.1pt] (2.990,1.330)--(5.000,1.330);
+\fill[ink] (3.987,1.245) rectangle (4.157,1.415);
+\node[anchor=west] at (0.000,0.500) {negated};
+\path[draw=mid,line width=1.1pt] (2.104,0.670)--(4.336,0.670);
+\fill[gry] (3.269,0.670) circle (.1);
+\path[draw=ink,line width=1.1pt] (5.000,0.330)--(5.464,0.330);
+\fill[ink] (5.070,0.245) rectangle (5.240,0.415);
+\fill[gry] (2.9,-1.08) circle (.1);
+\node[anchor=west] at (3.080,-1.080) {judge score};
+\fill[ink] (5.315,-1.165) rectangle (5.485,-.995);
+\node[anchor=west] at (5.580,-1.080) {checker v2 correctness};
+\end{tikzpicture}
+\end{document}

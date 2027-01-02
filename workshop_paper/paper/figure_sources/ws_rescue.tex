@@ -1,0 +1,121 @@
+% Token strips are schematic. Percentages come from reports/rescue_v1_results.json and reports/match_v1_results.json.
+\documentclass[10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage[scaled=.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{20242C}
+\definecolor{gry}{HTML}{6A707B}
+\definecolor{mid}{HTML}{A9AEB8}
+\definecolor{hair}{HTML}{DADDE3}
+\definecolor{wash}{HTML}{F4F5F8}
+\definecolor{acc}{HTML}{3347C4}
+\definecolor{tint}{HTML}{DCE1F8}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  every node/.style={font=\fontsize{7.6}{9}\selectfont,text=ink,inner sep=1pt},
+  s/.style={font=\fontsize{6.8}{8}\selectfont},
+  g/.style={font=\fontsize{6.8}{8}\selectfont,text=gry},
+  t/.style={font=\fontsize{8.2}{9.5}\selectfont\bfseries,anchor=base west}]
+\node[g,align=center,anchor=south] at (2.35,3.52) {\strut who decides\\\strut when to stop};
+\node[g,align=center,anchor=south] at (3.6,3.52) {\strut who picks\\\strut the words};
+\node[g,anchor=south west,align=left] at (4.565,3.52) {\strut one answer, by token\\\strut (schematic)};
+\node[g,anchor=south west,align=left] at (10.520000000000001,3.52) {\strut correct answers,\\\strut \% of 432 prompts};
+\path[draw=ink,line width=.5pt] (10.550,0.220)--(10.550,3.420);
+\node[g,anchor=north] at (10.550,0.100) {0};
+\path[draw=hair,line width=.45pt] (11.925,0.220)--(11.925,3.420);
+\node[g,anchor=north] at (11.925,0.100) {25};
+\path[draw=hair,line width=.45pt] (13.300,0.220)--(13.300,3.420);
+\node[g,anchor=north] at (13.300,0.100) {50};
+\fill[wash] (-.1,0.98) rectangle (13.9,1.79);
+\path[draw=ink,line width=.5pt] (10.550,0.980)--(10.550,1.790);
+\path[draw=hair,line width=.45pt] (11.925,0.980)--(11.925,1.790);
+\path[draw=hair,line width=.45pt] (13.300,0.980)--(13.300,1.790);
+\node[anchor=west,font=\fontsize{8.2}{9.5}\selectfont] at (0.000,3.020) {\textbf{Unedited}};
+\path[fill=white,draw=ink,line width=.85pt] (2.350,3.020) circle (0.095);
+\path[fill=white,draw=ink,line width=.85pt] (3.600,3.020) circle (0.095);
+\path[fill=white,draw=ink,line width=.7pt] (4.595,2.850) rectangle (4.845,3.130);
+\fill[ink] (4.720,3.255) circle (.036);
+\path[fill=white,draw=ink,line width=.7pt] (4.900,2.850) rectangle (5.150,3.130);
+\fill[ink] (5.025,3.255) circle (.036);
+\path[fill=white,draw=ink,line width=.7pt] (5.205,2.850) rectangle (5.455,3.130);
+\fill[ink] (5.330,3.255) circle (.036);
+\path[fill=white,draw=ink,line width=.7pt] (5.510,2.850) rectangle (5.760,3.130);
+\fill[ink] (5.635,3.255) circle (.036);
+\path[fill=white,draw=ink,line width=.7pt] (5.815,2.850) rectangle (6.065,3.130);
+\fill[ink] (5.940,3.255) circle (.036);
+\path[fill=white,draw=ink,line width=.7pt] (6.120,2.850) rectangle (6.370,3.130);
+\fill[ink] (6.245,3.255) circle (.036);
+\path[draw=ink,line width=2pt] (6.397,2.750)--(6.397,3.330);
+\path[draw=gry,line width=1.6pt,opacity=.45] (10.550,3.020)--(12.982,3.020);
+\path[fill=white,draw=ink,line width=.85pt] (12.982,3.020) circle (0.095);
+\node[anchor=west,fill=white] at (13.152,3.020) {44.2};
+\node[anchor=west,font=\fontsize{8.2}{9.5}\selectfont] at (0.000,2.200) {\textbf{Edited}};
+\fill[acc] (2.350,2.200) circle (0.105);
+\fill[acc] (3.600,2.200) circle (0.105);
+\path[fill=tint,draw=acc,line width=.7pt] (4.595,2.030) rectangle (4.845,2.310);
+\fill[acc] (4.720,2.435) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (4.900,2.030) rectangle (5.150,2.310);
+\fill[acc] (5.025,2.435) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (5.205,2.030) rectangle (5.455,2.310);
+\fill[acc] (5.330,2.435) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (5.510,2.030) rectangle (5.760,2.310);
+\fill[acc] (5.635,2.435) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (5.815,2.030) rectangle (6.065,2.310);
+\fill[acc] (5.940,2.435) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (6.120,2.030) rectangle (6.370,2.310);
+\fill[acc] (6.245,2.435) circle (.036);
+\path[fill=acc!45!white,draw=acc,line width=.7pt] (6.425,2.030) rectangle (6.675,2.310);
+\fill[acc] (6.550,2.435) circle (.036);
+\path[fill=acc!45!white,draw=acc,line width=.7pt] (6.730,2.030) rectangle (6.980,2.310);
+\fill[acc] (6.855,2.435) circle (.036);
+\path[fill=acc!45!white,draw=acc,line width=.7pt] (7.035,2.030) rectangle (7.285,2.310);
+\fill[acc] (7.160,2.435) circle (.036);
+\path[fill=acc!45!white,draw=acc,line width=.7pt] (7.340,2.030) rectangle (7.590,2.310);
+\fill[acc] (7.465,2.435) circle (.036);
+\path[fill=acc!45!white,draw=acc,line width=.7pt] (7.645,2.030) rectangle (7.895,2.310);
+\fill[acc] (7.770,2.435) circle (.036);
+\path[fill=acc!45!white,draw=acc,line width=.7pt] (7.950,2.030) rectangle (8.200,2.310);
+\fill[acc] (8.075,2.435) circle (.036);
+\path[fill=acc!45!white,draw=acc,line width=.7pt] (8.255,2.030) rectangle (8.505,2.310);
+\fill[acc] (8.380,2.435) circle (.036);
+\path[draw=acc,line width=2pt] (8.532,1.930)--(8.532,2.510);
+\node[s,anchor=west] at (8.672,2.170) {adds more text};
+\path[draw=acc,line width=1.6pt,opacity=.45] (10.550,2.200)--(12.422,2.200);
+\fill[acc] (12.422,2.200) circle (0.105);
+\node[anchor=west,fill=white] at (12.592,2.200) {34.0};
+\node[anchor=west,font=\fontsize{8.2}{9.5}\selectfont] at (0.000,1.380) {\textbf{Rescued}};
+\path[fill=white,draw=ink,line width=.85pt] (2.350,1.380) circle (0.095);
+\fill[acc] (3.600,1.380) circle (0.105);
+\path[fill=tint,draw=acc,line width=.7pt] (4.595,1.210) rectangle (4.845,1.490);
+\fill[ink] (4.720,1.615) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (4.900,1.210) rectangle (5.150,1.490);
+\fill[ink] (5.025,1.615) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (5.205,1.210) rectangle (5.455,1.490);
+\fill[ink] (5.330,1.615) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (5.510,1.210) rectangle (5.760,1.490);
+\fill[ink] (5.635,1.615) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (5.815,1.210) rectangle (6.065,1.490);
+\fill[ink] (5.940,1.615) circle (.036);
+\path[fill=tint,draw=acc,line width=.7pt] (6.120,1.210) rectangle (6.370,1.490);
+\fill[ink] (6.245,1.615) circle (.036);
+\path[draw=ink,line width=2pt] (6.397,1.110)--(6.397,1.690);
+\node[s,anchor=west] at (6.537,1.350) {unedited model ends it};
+\path[draw=acc,line width=1.6pt,opacity=.45] (10.550,1.380)--(12.587,1.380);
+\fill[white] (12.587,1.380) circle (0.105);\fill[acc] (12.587,1.275) arc (-90:90:0.105)--cycle;\draw[ink,line width=.75pt] (12.587,1.380) circle (0.105);
+\node[anchor=west,fill=wash] at (12.757,1.380) {37.0};
+\node[anchor=west,font=\fontsize{8.2}{9.5}\selectfont] at (0.000,0.560) {\textbf{Random cut}};
+\fill[gry] (2.265,0.475) rectangle (2.435,0.645);
+\fill[acc] (3.600,0.560) circle (0.105);
+\path[fill=tint,draw=acc,line width=.7pt] (4.595,0.390) rectangle (4.845,0.670);
+\path[fill=tint,draw=acc,line width=.7pt] (4.900,0.390) rectangle (5.150,0.670);
+\path[fill=tint,draw=acc,line width=.7pt] (5.205,0.390) rectangle (5.455,0.670);
+\path[draw=gry,line width=2pt] (5.482,0.290)--(5.482,0.870);
+\node[s,anchor=west] at (5.622,0.530) {length drawn from rescued answers};
+\path[draw=gry,line width=1.6pt,opacity=.45] (10.550,0.560)--(11.975,0.560);
+\fill[gry] (11.890,0.475) rectangle (12.060,0.645);
+\node[anchor=west,fill=white] at (12.145,0.560) {25.9};
+\end{tikzpicture}
+\end{document}
